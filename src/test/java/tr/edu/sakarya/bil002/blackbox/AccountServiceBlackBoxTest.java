@@ -2,6 +2,9 @@ package tr.edu.sakarya.bil002.blackbox;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -23,27 +26,85 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_gecerliMiktar_basarili() {
-        // TODO
-    }
+        // EP-01 - R-2.5
 
+        // Arrange: Test icin hesap olustur.
+        var hesap = accountService.createAccount(
+            "Aynur", "STANDARD", 1000.0);
+
+        // Act: Hesaba 500 TL yatir.
+        var sonuc = accountService.deposit(
+            hesap.getAccountNumber(), 500.0);
+
+        // Assert: Bakiyenin 1500 TL oldugunu dogrula.
+     assertEquals(1500.0, sonuc.getBalance(), 0.001);
+    }
+    @Tag("hata")
     @Test
     void deposit_sifirMiktar_reddedilmeli() {
-        // TODO
+        // EP-02 - R-2.2
+        // H-01: Sifir TL yatirma islemi reddedilmiyor.
+
+        // Arrange: Yeni bir hesap olustur.
+        var hesap = accountService.createAccount(
+            "Aynur", "STANDARD", 1000.0);
+
+        // Act ve Assert: Sifir TL yatirma islemi reddedilmeli.
+        assertThrows(Exception.class,
+                () -> accountService.deposit(
+                        hesap.getAccountNumber(), 0.0));
     }
 
     @Test
     void deposit_negatifMiktar_reddedilmeli() {
-        // TODO
+        // EP-03 - R-2.2
+
+        // Arrange: 1000 TL bakiyeli hesap olustur.
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        // Act ve Assert: Negatif tutar reddedilmeli.
+        assertThrows(Exception.class,
+                () -> accountService.deposit(
+                        hesap.getAccountNumber(), -500.0));
     }
 
     @Test
     void deposit_dondurulmusHesap_reddedilmeli() {
-        // TODO
+        // EP-04 - R-2.3
+
+        // Arrange: Yeni bir hesap olustur.
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        // Hesabi dondur.
+        accountService.freezeAccount(
+                hesap.getAccountNumber());
+
+        // Act ve Assert: Dondurulmus hesaba
+        // para yatirma islemi reddedilmeli.
+        assertThrows(Exception.class,
+                () -> accountService.deposit(
+                        hesap.getAccountNumber(), 500.0));
     }
 
     @Test
     void deposit_kapaliHesap_reddedilmeli() {
-        // TODO
+        // EP-05 - R-2.3
+
+        // Arrange: Sifir bakiyeli hesap olustur.
+        var hesap = accountService.createAccount(
+            "Aynur", "STANDARD", 0.0);//Kuralı ihlal etmesin diye 0 bakiye kullandık.
+
+        // Hesabi kapat.
+        accountService.closeAccount(
+                hesap.getAccountNumber());
+
+        // Act ve Assert: Kapali hesaba
+        // para yatirma islemi reddedilmeli.
+        assertThrows(Exception.class,
+                () -> accountService.deposit(
+                        hesap.getAccountNumber(), 500.0));
     }
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
