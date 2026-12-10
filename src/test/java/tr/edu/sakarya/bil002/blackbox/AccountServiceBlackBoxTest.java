@@ -138,6 +138,7 @@ class AccountServiceBlackBoxTest {
         assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
         assertEquals(eskiDurum, guncelHesap.getStatus());
     }
+
     @Test
     void createAccount_premiumHesap_basarili() {
         // EP-06 - R-1.2
@@ -177,36 +178,326 @@ class AccountServiceBlackBoxTest {
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
 
+   @Tag("hata")
     @Test
     void deposit_sifirTL_sinirDegeri() {
-        // TODO
+        // BVA-01 - R-2.2, G-4 - H-01
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var eskiBakiye = hesap.getBalance();
+        var eskiDurum = hesap.getStatus();
+
+        assertThrows(Exception.class,
+               () -> accountService.deposit(
+                        hesap.getAccountNumber(), 0.0));
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
     }
 
     @Test
     void deposit_birKurus_minimumGecerli() {
-        // TODO
-    }
+        // BVA-02 - G-1, R-2.2, R-2.5
 
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var sonuc = accountService.deposit( 
+                hesap.getAccountNumber(), 0.01);
+
+        assertEquals(1000.01, sonuc.getBalance(), 0.001);
+    }
+    
+    @Test
+    void deposit_sifirinAlti_reddedilmeli() {
+        // BVA-03 - R-2.2, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var eskiBakiye = hesap.getBalance();
+        var eskiDurum = hesap.getStatus();
+
+        assertThrows(Exception.class,
+                () -> accountService.deposit(
+                        hesap.getAccountNumber(), -0.01));
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
+    }
+   
     @Test
     void deposit_standartMaksimum_10000TL() {
-        // TODO
+        // BVA-04 - R-2.4, R-2.5
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var sonuc = accountService.deposit(
+                hesap.getAccountNumber(), 10000.0);
+
+        assertEquals(11000.0, sonuc.getBalance(), 0.001);
+    }
+
+   @Test
+    void deposit_standartMaksimumuAsan_10001TL() {
+        // BVA-05 - R-2.4, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var eskiBakiye = hesap.getBalance();
+        var eskiDurum = hesap.getStatus();
+
+        assertThrows(Exception.class,
+                () -> accountService.deposit(
+                        hesap.getAccountNumber(), 10000.01));
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
+    }
+    
+    @Test
+    void deposit_standartMaksimumunAlti_basarili() {
+        // BVA-06 - R-2.4, R-2.5
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var sonuc = accountService.deposit(
+                hesap.getAccountNumber(), 9999.99);
+
+        assertEquals(10999.99, sonuc.getBalance(), 0.001);
     }
 
     @Test
-    void deposit_standartMaksimumuAsan_10001TL() {
-        // TODO
+    void deposit_premiumMaksimum_50000TL() {
+        // BVA-07 - R-2.4, R-2.5
+
+        var hesap = accountService.createAccount(
+                "Aynur", "PREMIUM", 1000.0);
+
+        var sonuc = accountService.deposit(
+                hesap.getAccountNumber(), 50000.0);
+
+        assertEquals(51000.0, sonuc.getBalance(), 0.001);
+    }
+    
+    @Test
+    void deposit_premiumMaksimumuAsan_reddedilmeli() {
+        // BVA-08 - R-2.4, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "PREMIUM", 1000.0);
+
+        var eskiBakiye = hesap.getBalance();
+        var eskiDurum = hesap.getStatus();
+
+        assertThrows(Exception.class,
+                () -> accountService.deposit(
+                        hesap.getAccountNumber(), 50000.01));
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
     }
 
+    @Test
+    void deposit_premiumMaksimumunAlti_basarili() {
+        // BVA-09 - R-2.4, R-2.5
+
+        var hesap = accountService.createAccount(
+                "Aynur", "PREMIUM", 1000.0);
+
+        var sonuc = accountService.deposit(
+                hesap.getAccountNumber(), 49999.99);
+
+        assertEquals(50999.99, sonuc.getBalance(), 0.001);
+    }
+
+    @Tag("hata")
     @Test
     void withdraw_tamBakiye_cekilebilmeli() {
-        // TODO
+        // BVA-10 - R-3.4, R-3.6
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var sonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 1000.0);
+
+        assertEquals(0.0, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void withdraw_bakiyedenFazla_reddedilmeli() {
-        // TODO
+        // BVA-11 - R-3.4, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var eskiBakiye = hesap.getBalance();
+        var eskiDurum = hesap.getStatus();
+
+        assertThrows(Exception.class,
+                () -> accountService.withdraw(
+                        hesap.getAccountNumber(), 1000.01));
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
+    }
+    @Test
+    void withdraw_bakiyeninAlti_basarili() {    
+        // BVA-12 - R-3.4, R-3.6
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var sonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 999.99);
+
+        assertEquals(0.01, sonuc.getBalance(), 0.001);
     }
 
+    @Test
+    void withdraw_standartGunlukLimit_5000TL() {
+        // BVA-13 - R-3.5, R-3.6
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 10000.0);
+
+        var ilkSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 3000.0);
+
+        assertEquals(7000.0, ilkSonuc.getBalance(), 0.001);
+
+        var ikinciSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 2000.0);
+
+        assertEquals(5000.0, ikinciSonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_standartGunlukLimitiAsan_reddedilmeli() {
+        // BVA-14 - R-3.5, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 10000.0);
+
+        var ilkSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 3000.0);
+
+        assertEquals(7000.0, ilkSonuc.getBalance(), 0.001);
+
+        var eskiBakiye = ilkSonuc.getBalance();
+        var eskiDurum = ilkSonuc.getStatus();
+
+        assertThrows(Exception.class, () ->
+                accountService.withdraw(
+                        hesap.getAccountNumber(), 2000.01));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
+    }
+
+    @Test
+    void withdraw_standartGunlukLimitinAlti_basarili() {
+        // BVA-15 - R-3.5, R-3.6
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 10000.0);
+
+        var ilkSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 3000.0);
+
+        assertEquals(7000.0, ilkSonuc.getBalance(), 0.001);
+
+        var ikinciSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 1999.99);
+
+        assertEquals(5000.01, ikinciSonuc.getBalance(), 0.001);
+    }
+    @Tag("hata")
+    @Test
+    void withdraw_premiumGunlukLimit_20000TL() {
+        // BVA-16 - R-3.5, R-3.6
+
+        var hesap = accountService.createAccount(
+                "Aynur", "PREMIUM", 40000.0);
+
+        var ilkSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 12000.0);
+
+        assertEquals(28000.0, ilkSonuc.getBalance(), 0.001);
+
+        var ikinciSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 8000.0);
+
+        assertEquals(20000.0, ikinciSonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_premiumGunlukLimitiAsan_reddedilmeli() {
+        // BVA-17 - R-3.5, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "PREMIUM", 40000.0);
+
+        var ilkSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 12000.0);
+
+        assertEquals(28000.0, ilkSonuc.getBalance(), 0.001);
+
+        var eskiBakiye = ilkSonuc.getBalance();
+        var eskiDurum = ilkSonuc.getStatus();
+
+        assertThrows(Exception.class, () ->
+                accountService.withdraw(
+                        hesap.getAccountNumber(), 8000.01));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
+    }
+
+    @Test
+    void withdraw_premiumGunlukLimitinAlti_basarili() {
+        // BVA-18 - R-3.5, R-3.6
+
+        var hesap = accountService.createAccount(
+                "Aynur", "PREMIUM", 40000.0);
+
+        var ilkSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 12000.0);
+
+        assertEquals(28000.0, ilkSonuc.getBalance(), 0.001);
+
+        var ikinciSonuc = accountService.withdraw(
+                hesap.getAccountNumber(), 7999.99);
+
+        assertEquals(20000.01, ikinciSonuc.getBalance(), 0.001);
+    }
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
 
     @Test
