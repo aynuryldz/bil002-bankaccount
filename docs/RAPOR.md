@@ -139,13 +139,136 @@ Başarısız testler @Tag("hata") ile işaretlenmiş ve
 uygulamanın kaynak koduna müdahale edilmemiştir.
 ### 2.3 Karar Tablosu
 
-| Koşul / Eylem | K1 | K2 | K3 | K4 | ... |
-|---------------|----|----|----|----|-----|
-| **Koşul:** | | | | | |
-| **Eylem:** | | | | | |
-| Test ID | | | | | |
-| Sonuç | | | | | |
+Karar tablosu tekniği kapsamında transfer işlemleri ve
+hesap türlerine bağlı limit kuralları değerlendirilmiştir.
+Test senaryoları R-4.3, R-4.4, R-4.5, R-4.6, R-2.4,
+R-3.5, G-4 ve G-5 gereksinimleri esas alınarak
+oluşturulmuştur.
 
+#### 2.3.1 Transfer Karar Tablosu
+
+| Koşul / Eylem | K1 | K2 | K3 | K4 | K5 | K6 | K7 | K8 |
+|---|---|---|---|---|---|---|---|---|
+| Kaynak hesap durumu | ACTIVE | FROZEN | ACTIVE | ACTIVE | ACTIVE | ACTIVE | CLOSED | ACTIVE |
+| Hedef hesap durumu | ACTIVE | ACTIVE | FROZEN | ACTIVE | ACTIVE | CLOSED | ACTIVE | ACTIVE |
+| Aynı hesap mı? | Hayır | Hayır | Hayır | Evet | Hayır | Hayır | Hayır | Hayır |
+| Kaynak bakiye yeterli mi? | Evet | Evet | Evet | Evet | Hayır | Evet | Hayır | Evet |
+| Tam bakiye transferi mi? | Hayır | Hayır | Hayır | Hayır | Hayır | Hayır | Hayır | Evet |
+| Beklenen eylem | Kabul | Ret | Ret | Ret | Ret | Ret | Ret | Kabul |
+| Gerçekleşen eylem | Kabul | Ret | Kabul | Kabul | Ret | Kabul | Ret | Kabul |
+| Test ID | DT-01 | DT-02 | DT-03 | DT-04 | DT-05 | DT-06 | DT-07 | DT-08 |
+| Sonuç | PASS | PASS | FAIL (H-04) | FAIL (H-05) | PASS | FAIL (H-04) | PASS | PASS |
+
+Reddedilen transfer işlemlerinde G-4 ve G-5 gereği
+kaynak ve hedef hesapların bakiyelerinin ve durumlarının
+değişmemesi beklenmektedir.
+
+DT-03, DT-04 ve DT-06 testlerinde beklenen istisna
+fırlatılmadığı için sonraki bakiye ve durum
+doğrulamalarına ulaşılamamıştır.
+
+DT-07 testinde kapalı hesabın bakiyesi sıfır olmak
+zorunda olduğundan hem hesap durumu hem de bakiye
+yeterliliği koşulu geçersizdir. Bu nedenle test,
+kaynak hesap durumu kontrolünü tek başına doğrulamaz.
+
+#### Test ID ve Test Metodu Eşleştirmeleri
+
+Test sınıfı: `AccountServiceBlackBoxTest`
+
+| Test ID | Test Metodu | Gereksinim |
+|---|---|---|
+| DT-01 | `transfer_ikisiDeAktif_basarili` | R-4.3, R-4.5, R-4.6, G-5 |
+| DT-02 | `transfer_kaynakDondurulmus_reddedilmeli` | R-4.3, G-4, G-5 |
+| DT-03 | `transfer_hedefDondurulmus_reddedilmeli` | R-4.3, G-4, G-5 |
+| DT-04 | `transfer_ayniHesap_reddedilmeli` | R-4.4, G-4 |
+| DT-05 | `transfer_yetersizBakiye_reddedilmeli` | R-4.5, G-4, G-5 |
+| DT-06 | `transfer_hedefKapali_reddedilmeli` | R-4.3, G-4, G-5 |
+| DT-07 | `transfer_kaynakKapali_reddedilmeli` | R-4.3, G-4, G-5 |
+| DT-08 | `transfer_tamBakiye_basarili` | R-4.5, R-4.6, G-5 |
+
+#### 2.3.2 Para Yatırma Limiti Karar Tablosu
+
+R-2.4 gereksinimine göre STANDARD hesaplarda tek seferlik
+para yatırma limiti 10000 TL, PREMIUM hesaplarda ise
+50000 TL'dir.
+
+| Koşul / Eylem | K1 | K2 | K3 | K4 | K5 | K6 |
+|---|---|---|---|---|---|---|
+| Hesap türü | STANDARD | STANDARD | STANDARD | PREMIUM | PREMIUM | PREMIUM |
+| Yatırma tutarı (TL) | 9999.99 | 10000 | 10000.01 | 49999.99 | 50000 | 50000.01 |
+| Limit aşıldı mı? | Hayır | Hayır | Evet | Hayır | Hayır | Evet |
+| Beklenen eylem | Kabul | Kabul | Ret | Kabul | Kabul | Ret |
+| Gerçekleşen eylem | Kabul | Kabul | Ret | Kabul | Kabul | Ret |
+| Test ID | BVA-06 | BVA-04 | BVA-05 | BVA-09 | BVA-07 | BVA-08 |
+| Sonuç | PASS | PASS | PASS | PASS | PASS | PASS |
+
+Her iki hesap türünde de para yatırma limitlerinin
+test edilen sınır değerlerinde gereksinime uygun
+çalıştığı görülmüştür.
+
+Mevcut BVA testleri karar tablosu kapsamında yeniden
+kullanılmıştır. Aynı test senaryoları için tekrar
+test metodu oluşturulmamıştır.
+
+#### 2.3.3 Günlük Para Çekme Limiti Karar Tablosu
+
+R-3.5 gereksinimine göre STANDARD hesaplarda günlük
+çekim limiti 5000 TL, PREMIUM hesaplarda ise 20000 TL'dir.
+Günlük başarılı çekimlerin toplamı dikkate alınmaktadır.
+
+| Koşul / Eylem | K1 | K2 | K3 | K4 | K5 | K6 |
+|---|---|---|---|---|---|---|
+| Hesap türü | STANDARD | STANDARD | STANDARD | PREMIUM | PREMIUM | PREMIUM |
+| Günlük toplam çekim talebi (TL) | 4999.99 | 5000 | 5000.01 | 19999.99 | 20000 | 20000.01 |
+| Limit aşıldı mı? | Hayır | Hayır | Evet | Hayır | Hayır | Evet |
+| Beklenen eylem | Kabul | Kabul | Ret | Kabul | Kabul | Ret |
+| Gerçekleşen eylem | Kabul | Kabul | Ret | Kabul | Ret | Ret |
+| Test ID | BVA-15 | BVA-13 | BVA-14 | BVA-18 | BVA-16 | BVA-17 |
+| Sonuç | PASS | PASS | PASS | PASS | FAIL (H-03) | PASS |
+
+STANDARD hesaplarda günlük çekim limiti test edilen
+değerlerde doğru çalışmaktadır. PREMIUM hesaplarda ise
+günlük limite eşit çekim tutarının reddedilmesi
+H-03 gereksinim ihlali olarak tespit edilmiştir.
+
+Mevcut sınır değer analizi testleri kullanılmıştır.
+H-03 için yeni bir hata numarası oluşturulmamıştır.
+
+#### Karar Tablosu Değerlendirmesi
+
+Transfer işlemleri için 8 yeni test metodu yazılmıştır.
+
+- Başarılı transfer testi: 5
+- Başarısız transfer testi: 3
+- Transfer testleri başarı oranı: %62,5
+
+Para yatırma ve günlük para çekme limitleri için
+12 mevcut BVA testinden yararlanılmıştır.
+
+Karar tablosu kapsamında toplam 20 test sonucu
+değerlendirilmiştir.
+
+- Başarılı test sonucu: 16
+- Başarısız test sonucu: 4
+- Başarı oranı: %80
+- Yeni yazılan test metodu: 8
+- Yeniden kullanılan BVA testi: 12
+
+Transfer testleri sonucunda aktif olmayan hedef hesaba
+transfer yapılabilmesi ve aynı hesaba transfer
+yapılabilmesi gereksinim ihlalleri olarak tespit edilmiştir.
+
+DT-03 ve DT-06, R-4.3 gereksiniminin farklı durumlarda
+ihlal edildiğini göstermektedir. Bu iki bulgu geçici
+olarak H-04 hata kaydı altında birleştirilmiştir.
+Ortak kök neden beyaz kutu aşamasında incelenecektir.
+
+DT-04 testinde R-4.4 gereksiniminin ihlal edildiği
+tespit edilmiş ve H-05 hata kaydı oluşturulmuştur.
+
+Başarısız testler @Tag("hata") ile işaretlenmiş,
+uygulamanın kaynak koduna müdahale edilmemiştir.
 ### 2.4 Durum Geçiş Tablosu
 
 | Test ID | Başlangıç Durumu | Olay | Beklenen Durum | Gerçekleşen Durum | Sonuç |
@@ -216,6 +339,8 @@ uygulamanın kaynak koduna müdahale edilmemiştir.
 | H-01 | Sıfır TL yatırma işleminin reddedilmemesi | EP, BVA | Orta |
 | H-02 | Hesap bakiyesinin tamamının çekilememesi | BVA | Orta |
 | H-03 | PREMIUM günlük çekim limitine eşit tutarın reddedilmesi | BVA | Orta |
+| H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT | Yüksek |
+| H-05 | Aynı hesaba para transferi yapılabilmesi | DT | Yüksek |
 
 ### H-01 — Sıfır tutarlı para yatırma işleminin kabul edilmesi
 
@@ -287,6 +412,63 @@ reddedilmiştir.
 Test `@Tag("hata")` ile işaretlenmiştir.
 
 ![H-03 Hata Kanıtı](img/H-03-premium-gunluk-limit-hatasi.png)
+
+### H-04 — Aktif olmayan hedef hesaba transfer yapılabilmesi
+
+| Alan | Açıklama |
+|---|---|
+| Hata No | H-04 |
+| Açıklama | FROZEN veya CLOSED durumundaki hedef hesaplara para transferi yapılabilmektedir. |
+| İhlal edilen gereksinim | R-4.3 |
+| Yeniden üretme adımları (DT-03) | 1. 1000 TL bakiyeli kaynak hesap oluştur. 2. 500 TL bakiyeli hedef hesap oluştur. 3. Hedef hesabı dondur. 4. Kaynak hesaptan hedef hesaba 300 TL transfer etmeyi dene. |
+| Yeniden üretme adımları (DT-06) | 1. 1000 TL bakiyeli kaynak hesap oluştur. 2. 0 TL bakiyeli hedef hesap oluştur. 3. Hedef hesabı kapat. 4. Kaynak hesaptan hedef hesaba 300 TL transfer etmeyi dene. |
+| Beklenen | Her iki senaryoda da transfer reddedilmeli, hesapların bakiyeleri ve durumları değişmemelidir. |
+| Gerçekleşen | Her iki senaryoda da transfer kabul edilmiş ve beklenen istisna fırlatılmamıştır. |
+| Yakalayan test | `AccountServiceBlackBoxTest.transfer_hedefDondurulmus_reddedilmeli` ve `AccountServiceBlackBoxTest.transfer_hedefKapali_reddedilmeli` |
+| Test ID | DT-03, DT-06 |
+| Hangi teknikle bulundu | Karar Tablosu (DT) |
+| Etki seviyesi | Yüksek |
+
+Her iki senaryoda da R-4.3 gereksinimine aykırı olarak
+aktif olmayan hedef hesaba transfer yapılabilmektedir.
+
+Beklenen istisna fırlatılmadığı için G-4 ve G-5
+kapsamındaki sonraki bakiye ve durum kontrollerine
+ulaşılamamıştır.
+
+İki bulgu geçici olarak aynı hata kaydı altında
+birleştirilmiştir. Ortak kök neden beyaz kutu
+testleri aşamasında incelenecektir.
+
+Her iki test de `@Tag("hata")` ile işaretlenmiştir.
+
+![H-04 DT-03 Hata Kanıtı](img/H-04-dondurulmus-hedef-transfer-hatasi.png)
+
+![H-04 DT-06 Hata Kanıtı](img/H-04-kapali-hedef-transfer-hatasi.png)
+### H-05 — Aynı hesaba para transferi yapılabilmesi
+
+| Alan | Açıklama |
+|---|---|
+| Hata No | H-05 |
+| Açıklama | Bir hesabın kendi hesap numarasına para transferi yapmasına hatalı şekilde izin verilmektedir. |
+| İhlal edilen gereksinim | R-4.4 |
+| Yeniden üretme adımları | 1. 1000 TL bakiyeli STANDARD hesap oluştur. 2. Kaynak ve hedef olarak aynı hesap numarasını kullan. 3. 300 TL transfer etmeyi dene. |
+| Beklenen | Transfer reddedilmeli, hesabın bakiyesi ve durumu değişmemelidir. |
+| Gerçekleşen | Transfer kabul edilmiş ve beklenen istisna fırlatılmamıştır. |
+| Yakalayan test | `AccountServiceBlackBoxTest.transfer_ayniHesap_reddedilmeli` |
+| Test ID | DT-04 |
+| Hangi teknikle bulundu | Karar Tablosu (DT) |
+| Etki seviyesi | Yüksek |
+
+R-4.4 gereksiniminde yasaklanmasına rağmen uygulama
+aynı hesaba transfer yapılmasına izin vermektedir.
+
+Beklenen istisna fırlatılmadığı için G-4 kapsamındaki
+sonraki bakiye ve durum kontrollerine ulaşılamamıştır.
+
+Test `@Tag("hata")` ile işaretlenmiştir.
+
+![H-05 Hata Kanıtı](img/H-05-ayni-hesaba-transfer-hatasi.png)
 > Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
 > beklenen / gerçekleşen davranışı belirtin.
 
