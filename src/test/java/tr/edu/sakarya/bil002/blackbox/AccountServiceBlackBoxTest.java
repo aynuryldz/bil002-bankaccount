@@ -138,6 +138,42 @@ class AccountServiceBlackBoxTest {
         assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
         assertEquals(eskiDurum, guncelHesap.getStatus());
     }
+    @Test
+    void createAccount_premiumHesap_basarili() {
+        // EP-06 - R-1.2
+
+        var hesap = accountService.createAccount(
+                "Aynur", "PREMIUM", 1000.0);
+
+        assertEquals("PREMIUM", hesap.getAccountType());
+    }
+
+    @Test
+    void createAccount_gecersizHesapTuru_reddedilmeli() {
+        // EP-07 - R-1.2
+
+        assertThrows(Exception.class,
+                () -> accountService.createAccount(
+                        "Aynur", "GOLD", 1000.0));
+    }
+
+    @Test
+    void createAccount_kucukHarfHesapTuru_reddedilmeli() {
+        // EP-08 - R-1.2
+
+        assertThrows(Exception.class,
+                () -> accountService.createAccount(
+                       "Aynur", "standard", 1000.0));
+    }
+
+    @Test
+    void createAccount_nullHesapTuru_reddedilmeli() {
+        // EP-09 - R-1.2
+
+        assertThrows(Exception.class,
+                () -> accountService.createAccount(
+                        "Aynur", null, 1000.0));
+    }
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
 
