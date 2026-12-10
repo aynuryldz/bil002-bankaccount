@@ -1,11 +1,21 @@
 # BIL 002 Dönem Projesi Test Raporu
 
 **Öğrenci Adı:**
+Aynur Yıldız
+
 **Öğrenci No:**
+24010903084
+
 **Tarih:**
-**Repo URL:**
+
+**Kısım 1 Repo URL (BankAccount):**
+https://github.com/aynuryldz/bil002-bankaccount
+
+**Kısım 2 Repo URL (Selenium + Cucumber):**
 
 ---
+
+# KISIM 1 — BankAccount API Testleri
 
 ## 1. Statik Test Sonuçları
 (SonarQube / Checkstyle bulguları)
@@ -21,8 +31,35 @@
 ### 2.1 Denklik Sınıfı Tablosu
 
 | Test ID | Giriş | Beklenen | Gerçekleşen | Sonuç |
-|---------|-------|----------|-------------|-------|
-| EP-01 | | | | ✔ / ✘ |
+|---|---|---|---|---|
+| EP-01 | ACTIVE hesap, 1000 TL bakiye, 500 TL yatırma | Bakiye 1500 TL olmalı | Bakiye 1500 TL oldu, durum ACTIVE kaldı | ✔ |
+| EP-02 | ACTIVE hesap, 0 TL yatırma | İşlem reddedilmeli | İstisna fırlatılmadı | ✘ (H-01) |
+| EP-03 | ACTIVE hesap, -500 TL yatırma | İşlem reddedilmeli, bakiye ve durum değişmemeli | İşlem reddedildi, bakiye ve durum değişmedi | ✔ |
+| EP-04 | FROZEN hesap, 500 TL yatırma | İşlem reddedilmeli, bakiye ve durum değişmemeli | İşlem reddedildi, bakiye ve durum değişmedi | ✔ |
+| EP-05 | CLOSED hesap, 500 TL yatırma | İşlem reddedilmeli, bakiye ve durum değişmemeli | İşlem reddedildi, bakiye ve durum değişmedi | ✔ |
+| EP-06 | PREMIUM hesap türü | Hesap oluşturulmalı | PREMIUM hesap oluşturuldu | ✔ |
+| EP-07 | GOLD hesap türü | Reddedilmeli | Reddedildi | ✔ |
+| EP-08 | standard hesap türü | Reddedilmeli | Reddedildi | ✔ |
+| EP-09 | null hesap türü | Reddedilmeli | Reddedildi | ✔ |
+
+### Test ID ve Metot Eşleştirmeleri
+
+| Test ID | Test Metodu | Gereksinim |
+|---|---|---|
+| EP-01 | deposit_gecerliMiktar_basarili | R-2.5 |
+| EP-02 | deposit_sifirMiktar_reddedilmeli | R-2.2 |
+| EP-03 | deposit_negatifMiktar_reddedilmeli | R-2.2, G-4 |
+| EP-04 | deposit_dondurulmusHesap_reddedilmeli | R-2.3, G-4 |
+| EP-05 | deposit_kapaliHesap_reddedilmeli | R-2.3, G-4 |
+| EP-06 | createAccount_premiumHesap_basarili | R-1.2 |
+| EP-07 | createAccount_gecersizHesapTuru_reddedilmeli | R-1.2 |
+| EP-08 | createAccount_kucukHarfHesapTuru_reddedilmeli | R-1.2 |
+| EP-09 | createAccount_nullHesapTuru_reddedilmeli | R-1.2 |
+
+EP-02 testinde istisna doğrulaması başarısız olduğu için
+G-4 kontrollerine ulaşılamamıştır.
+
+[İlk dört başarılı EP testinin sonucu](img/EP-test-sonuclari.png)
 
 ### 2.2 Sınır Değer Analizi Tablosu
 
@@ -105,8 +142,29 @@
 ## 9. Bulunan Hatalar
 
 | Hata No | Açıklama | Hangi Teknikle Bulundu | Etki Seviyesi |
-|---------|----------|------------------------|---------------|
-| | | | |
+|---|---|---|---|
+| H-01 | Sıfır TL yatırma işleminin reddedilmemesi | Denklik Sınıfı Bölümleme (EP) | Orta |
+
+### H-01 — Sıfır Tutar Yatırma Hatası
+
+| Alan | Açıklama |
+|---|---|
+| Hata No | H-01 |
+| Açıklama | Sıfır TL tutarında para yatırma işleminin reddedilmemesi. |
+| İhlal edilen gereksinim | R-2.2 |
+| Yeniden üretme adımları | 1. STANDARD türünde 1000 TL bakiyeli hesap oluşturulur. 2. Hesaba 0 TL yatırılmaya çalışılır. |
+| Beklenen davranış | İşlem reddedilmeli ve istisna fırlatılmalıdır. |
+| Gerçekleşen davranış | Beklenen istisna fırlatılmamıştır. |
+| Yakalayan test | AccountServiceBlackBoxTest.deposit_sifirMiktar_reddedilmeli |
+| Hangi teknikle bulundu | Denklik Sınıfı Bölümleme (EP) |
+| Etki seviyesi | Orta |
+| Test etiketi | `@Tag("hata")` |
+
+**Hata kanıtı:**
+
+![H-01 test sonucu](img/H-01-sifir-tutar-hatasi.png)
+
+---
 
 > Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
 > beklenen / gerçekleşen davranışı belirtin.
