@@ -27,84 +27,116 @@ class AccountServiceBlackBoxTest {
     @Test
     void deposit_gecerliMiktar_basarili() {
         // EP-01 - R-2.5
-
-        // Arrange: Test icin hesap olustur.
         var hesap = accountService.createAccount(
-            "Aynur", "STANDARD", 1000.0);
+                "Aynur", "STANDARD", 1000.0);
 
-        // Act: Hesaba 500 TL yatir.
         var sonuc = accountService.deposit(
-            hesap.getAccountNumber(), 500.0);
+                hesap.getAccountNumber(), 500.0);
 
-        // Assert: Bakiyenin 1500 TL oldugunu dogrula.
-     assertEquals(1500.0, sonuc.getBalance(), 0.001);
+        assertEquals(1500.0, sonuc.getBalance(), 0.001);
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(1500.0, guncelHesap.getBalance(), 0.001);
+        assertEquals("ACTIVE", guncelHesap.getStatus().toString());
     }
+
     @Tag("hata")
     @Test
     void deposit_sifirMiktar_reddedilmeli() {
-        // EP-02 - R-2.2
-        // H-01: Sifir TL yatirma islemi reddedilmiyor.
+        // EP-02 - R-2.2, G-4 - H-01
 
-        // Arrange: Yeni bir hesap olustur.
         var hesap = accountService.createAccount(
-            "Aynur", "STANDARD", 1000.0);
+                "Aynur", "STANDARD", 1000.0);
 
-        // Act ve Assert: Sifir TL yatirma islemi reddedilmeli.
+        var eskiBakiye = hesap.getBalance();
+        var eskiDurum = hesap.getStatus();
+
         assertThrows(Exception.class,
                 () -> accountService.deposit(
                         hesap.getAccountNumber(), 0.0));
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
     }
 
     @Test
     void deposit_negatifMiktar_reddedilmeli() {
-        // EP-03 - R-2.2
+        // EP-03 - R-2.2, G-4
 
-        // Arrange: 1000 TL bakiyeli hesap olustur.
         var hesap = accountService.createAccount(
                 "Aynur", "STANDARD", 1000.0);
 
-        // Act ve Assert: Negatif tutar reddedilmeli.
+        var eskiBakiye = hesap.getBalance();
+        var eskiDurum = hesap.getStatus();
+
         assertThrows(Exception.class,
                 () -> accountService.deposit(
                         hesap.getAccountNumber(), -500.0));
+
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
     }
 
     @Test
     void deposit_dondurulmusHesap_reddedilmeli() {
-        // EP-04 - R-2.3
+        // EP-04 - R-2.3, G-4
 
-        // Arrange: Yeni bir hesap olustur.
         var hesap = accountService.createAccount(
                 "Aynur", "STANDARD", 1000.0);
 
-        // Hesabi dondur.
-        accountService.freezeAccount(
+        var dondurulmusHesap = accountService.freezeAccount(
                 hesap.getAccountNumber());
 
-        // Act ve Assert: Dondurulmus hesaba
-        // para yatirma islemi reddedilmeli.
+        var eskiBakiye = dondurulmusHesap.getBalance();
+        var eskiDurum = dondurulmusHesap.getStatus();
+
+        assertEquals("FROZEN", eskiDurum.toString());
+
         assertThrows(Exception.class,
                 () -> accountService.deposit(
                         hesap.getAccountNumber(), 500.0));
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
     }
 
     @Test
     void deposit_kapaliHesap_reddedilmeli() {
-        // EP-05 - R-2.3
+        // EP-05 - R-2.3, G-4
 
-        // Arrange: Sifir bakiyeli hesap olustur.
         var hesap = accountService.createAccount(
-            "Aynur", "STANDARD", 0.0);//Kuralı ihlal etmesin diye 0 bakiye kullandık.
+                "Aynur", "STANDARD", 0.0);
 
-        // Hesabi kapat.
-        accountService.closeAccount(
+        var kapaliHesap = accountService.closeAccount(
                 hesap.getAccountNumber());
 
-        // Act ve Assert: Kapali hesaba
-        // para yatirma islemi reddedilmeli.
+        var eskiBakiye = kapaliHesap.getBalance();
+        var eskiDurum = kapaliHesap.getStatus();
+
+        assertEquals("CLOSED", eskiDurum.toString());
+
         assertThrows(Exception.class,
                 () -> accountService.deposit(
                         hesap.getAccountNumber(), 500.0));
+
+        // G-4 kontrolu
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals(eskiBakiye, guncelHesap.getBalance(), 0.001);
+        assertEquals(eskiDurum, guncelHesap.getStatus());
     }
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
