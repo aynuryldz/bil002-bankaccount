@@ -1,6 +1,7 @@
 package tr.edu.sakarya.bil002.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import jakarta.validation.Valid;
 
@@ -19,6 +20,8 @@ import tr.edu.sakarya.bil002.dto.DepositRequest;
 import tr.edu.sakarya.bil002.dto.WithdrawRequest;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.Transaction;
+import tr.edu.sakarya.bil002.model.TransactionStatus;
+import tr.edu.sakarya.bil002.model.TransactionType;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 @RestController
@@ -85,5 +88,31 @@ public class AccountController {
     @GetMapping("/{accountNumber}/transactions")
     public ResponseEntity<List<Transaction>> getTransactions(@PathVariable String accountNumber) {
         return ResponseEntity.ok(accountService.getTransactionHistory(accountNumber));
+    }
+
+    @GetMapping("/{accountNumber}/summary")
+    public ResponseEntity<Map<String, Number>> getAccountSummary(
+            @PathVariable String accountNumber) {
+
+        List<Transaction> transactions =
+                accountService.getTransactionHistory(accountNumber);
+
+        double totalDeposited = 0.0;
+        double totalWithdrawn = 0.0;
+
+        for (Transaction transaction : transactions) {
+            if (transaction.getStatus() == TransactionStatus.SUCCESS) {
+                if (transaction.getType() == TransactionType.DEPOSIT) {
+                    totalDeposited += transaction.getAmount();
+                } else if (transaction.getType() == TransactionType.WITHDRAWAL) {
+                    totalWithdrawn += transaction.getAmount();
+                }
+            }
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "totalDeposited", totalDeposited,
+                "totalWithdrawn", totalWithdrawn,
+                "transactionCount", transactions.size()));
     }
 }
