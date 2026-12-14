@@ -502,27 +502,245 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void hesap_aktiftenDonduruldu() {
-        // TODO
+        // ST-01 - R-5.1, R-5.2
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        assertEquals("ACTIVE", hesap.getStatus().toString());
+
+        accountService.freezeAccount(hesap.getAccountNumber());
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("FROZEN", guncelHesap.getStatus().toString());
+        assertEquals(1000.0, guncelHesap.getBalance(), 0.001);
+    }
+
+    @Test
+    void hesap_aktifHesapDondurmaKaldirma_reddedilmeli() {
+        // ST-02 - R-6.1, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        assertEquals("ACTIVE", hesap.getStatus().toString());
+
+        assertThrows(Exception.class, () ->
+                accountService.unfreezeAccount(
+                        hesap.getAccountNumber()));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("ACTIVE", guncelHesap.getStatus().toString());
+        assertEquals(1000.0, guncelHesap.getBalance(), 0.001);
     }
 
     @Test
     void hesap_donduruldutanAktife() {
-        // TODO
+        // ST-06 - R-6.1, R-6.2
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var dondurulmusHesap = accountService.freezeAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("FROZEN",
+                dondurulmusHesap.getStatus().toString());
+
+        accountService.unfreezeAccount(
+                hesap.getAccountNumber());
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("ACTIVE", guncelHesap.getStatus().toString());
+        assertEquals(1000.0, guncelHesap.getBalance(), 0.001);
     }
 
     @Test
     void hesap_aktiftenKapali() {
-        // TODO
+        // ST-03 - R-7.1, R-7.2, R-7.3
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 0.0);
+
+        assertEquals("ACTIVE", hesap.getStatus().toString());
+
+        accountService.closeAccount(hesap.getAccountNumber());
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED", guncelHesap.getStatus().toString());
+        assertEquals(0.0, guncelHesap.getBalance(), 0.001);
     }
 
+    @Tag("hata")
+    @Test
+    void hesap_aktifBakiyeliKapatma_reddedilmeli() {
+        // ST-04 - R-7.2, G-4 - H-06
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        assertEquals("ACTIVE", hesap.getStatus().toString());
+
+        assertThrows(Exception.class, () ->
+                accountService.closeAccount(
+                        hesap.getAccountNumber()));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("ACTIVE", guncelHesap.getStatus().toString());
+        assertEquals(1000.0, guncelHesap.getBalance(), 0.001);
+    }
+    @Tag("hata")
+    @Test
+    void hesap_tekrarDondurma_reddedilmeli() {
+        // ST-05 - R-5.1, G-4 - H-07
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var dondurulmusHesap = accountService.freezeAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("FROZEN",
+                dondurulmusHesap.getStatus().toString());
+
+        assertThrows(Exception.class, () ->
+                accountService.freezeAccount(
+                        hesap.getAccountNumber()));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("FROZEN", guncelHesap.getStatus().toString());
+        assertEquals(1000.0, guncelHesap.getBalance(), 0.001);
+    }
+    
     @Test
     void hesap_kapaliHesapYenidenAcilamaz() {
-        // TODO
+        // ST-10 - R-6.1, R-7.4, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 0.0);
+
+        var kapaliHesap = accountService.closeAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED",
+                kapaliHesap.getStatus().toString());
+
+        assertThrows(Exception.class, () ->
+                accountService.unfreezeAccount(
+                        hesap.getAccountNumber()));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED", guncelHesap.getStatus().toString());
+        assertEquals(0.0, guncelHesap.getBalance(), 0.001);
+    }
+
+    @Test   
+    void hesap_tekrarKapatma_reddedilmeli() {
+        // ST-11 - R-7.1, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 0.0);
+
+        var kapaliHesap = accountService.closeAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED",
+                kapaliHesap.getStatus().toString());
+
+        assertThrows(Exception.class, () ->
+                accountService.closeAccount(
+                        hesap.getAccountNumber()));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED", guncelHesap.getStatus().toString());
+        assertEquals(0.0, guncelHesap.getBalance(), 0.001);
     }
 
     @Test
     void hesap_dondurulmusHesapKapatma_bakiyeSifirsa() {
-        // TODO
+        // ST-07 - R-7.1, R-7.2, R-7.3
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 0.0);
+
+        var dondurulmusHesap = accountService.freezeAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("FROZEN",
+                dondurulmusHesap.getStatus().toString());
+
+        accountService.closeAccount(hesap.getAccountNumber());
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED", guncelHesap.getStatus().toString());
+        assertEquals(0.0, guncelHesap.getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void hesap_dondurulmusBakiyeliKapatma_reddedilmeli() {
+        // ST-08 - R-7.2, G-4 - H-06
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 1000.0);
+
+        var dondurulmusHesap = accountService.freezeAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("FROZEN",
+                dondurulmusHesap.getStatus().toString());
+
+        assertThrows(Exception.class, () ->
+                accountService.closeAccount(
+                        hesap.getAccountNumber()));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("FROZEN", guncelHesap.getStatus().toString());
+        assertEquals(1000.0, guncelHesap.getBalance(), 0.001);
+    }
+
+    @Test
+    void hesap_kapaliHesapDondurma_reddedilmeli() {
+        // ST-09 - R-5.1, R-7.4, G-4
+
+        var hesap = accountService.createAccount(
+                "Aynur", "STANDARD", 0.0);
+
+        var kapaliHesap = accountService.closeAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED",
+                kapaliHesap.getStatus().toString());
+
+        assertThrows(Exception.class, () ->
+                accountService.freezeAccount(
+                        hesap.getAccountNumber()));
+
+        var guncelHesap = accountService.getAccount(
+                hesap.getAccountNumber());
+
+        assertEquals("CLOSED", guncelHesap.getStatus().toString());
+        assertEquals(0.0, guncelHesap.getBalance(), 0.001);
     }
 
     // ===================== KARAR TABLOSU — Transfer kuralları =====================
@@ -596,7 +814,7 @@ class AccountServiceBlackBoxTest {
     @Tag("hata")
     @Test
     void transfer_hedefDondurulmus_reddedilmeli() {
-        // DT-03 - R-4.3, G-4, G-5
+        // DT-03 - R-4.3, G-4, G-5 - H-04
 
         var kaynak = accountService.createAccount(
                 "Aynur", "STANDARD", 1000.0);
@@ -635,7 +853,7 @@ class AccountServiceBlackBoxTest {
     @Tag("hata")
     @Test
     void transfer_ayniHesap_reddedilmeli() {
-        // DT-04 - R-4.4, G-4
+        // DT-04 - R-4.4, G-4 - H-05
 
         var hesap = accountService.createAccount(
             "Aynur", "STANDARD", 1000.0);
@@ -690,7 +908,7 @@ class AccountServiceBlackBoxTest {
     @Tag("hata")
     @Test
     void transfer_hedefKapali_reddedilmeli() {
-        // DT-06 - R-4.3, G-4, G-5
+        // DT-06 - R-4.3, G-4, G-5 - H-04
 
         var kaynak = accountService.createAccount(
                 "Aynur", "STANDARD", 1000.0);
@@ -723,7 +941,7 @@ class AccountServiceBlackBoxTest {
         assertEquals("ACTIVE", guncelKaynak.getStatus().toString());
         assertEquals("CLOSED", guncelHedef.getStatus().toString());
     }
-    
+
     @Test
     void transfer_kaynakKapali_reddedilmeli() {
         // DT-07 - R-4.3, G-4, G-5
