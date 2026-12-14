@@ -22,7 +22,20 @@ https://github.com/aynuryldz/bil002-bankaccount
 
 | # | Araç | Dosya:Satır | Kural / Bulgu | Önem | Yorum |
 |---|------|-------------|---------------|------|-------|
-| 1 | | | | | |
+| 1 | Checkstyle | - | Kural ihlali bulunmadı | - | BUILD SUCCESS, 0 ihlal |
+
+Statik kod analizi Checkstyle kullanılarak gerçekleştirilmiştir.
+
+Çalıştırılan komut: `mvn checkstyle:check`
+
+- Kontrol tarihi: 14.12.2026
+- Tespit edilen ihlal sayısı: 0
+- Çalıştırma sonucu: BUILD SUCCESS
+
+Checkstyle tarafından denetlenen kurallar kapsamında
+herhangi bir ihlal tespit edilmemiştir.
+
+![Checkstyle Test Sonuçları](img/Checkstyle-test-sonuclari.png)
 
 ---
 
@@ -167,10 +180,14 @@ DT-03, DT-04 ve DT-06 testlerinde beklenen istisna
 fırlatılmadığı için sonraki bakiye ve durum
 doğrulamalarına ulaşılamamıştır.
 
-DT-07 testinde kapalı hesabın bakiyesi sıfır olmak
-zorunda olduğundan hem hesap durumu hem de bakiye
-yeterliliği koşulu geçersizdir. Bu nedenle test,
-kaynak hesap durumu kontrolünü tek başına doğrulamaz.
+R-7.2 gereksinimine göre hesap kapatılırken bakiyesi
+sıfır olmalıdır. DT-07 senaryosunda kaynak hesabın
+başlangıç bakiyesi 0 TL olarak belirlenmiştir.
+
+Bu nedenle hem kaynak hesabın CLOSED durumunda olması
+hem de bakiyenin yetersiz olması transferin reddedilmesini
+gerektirmektedir. Test başarılı olsa da kaynak hesap
+durumu kontrolünü tek başına doğrulamamaktadır.
 
 #### Test ID ve Test Metodu Eşleştirmeleri
 
@@ -237,7 +254,9 @@ H-03 için yeni bir hata numarası oluşturulmamıştır.
 
 #### Karar Tablosu Değerlendirmesi
 
-Transfer işlemleri için 8 yeni test metodu yazılmıştır.
+Transfer işlemleri için iskeletteki 4 test metodu
+doldurulmuş ve 4 yeni test metodu eklenmiştir.
+Toplam 8 transfer testi gerçekleştirilmiştir.
 
 - Başarılı transfer testi: 5
 - Başarısız transfer testi: 3
@@ -269,14 +288,127 @@ tespit edilmiş ve H-05 hata kaydı oluşturulmuştur.
 
 Başarısız testler @Tag("hata") ile işaretlenmiş,
 uygulamanın kaynak koduna müdahale edilmemiştir.
+
 ### 2.4 Durum Geçiş Tablosu
 
+Gereksinimler belgesinin 4.2 bölümünde belirtilen
+tüm geçerli ve geçersiz durum geçişleri test edilmiştir.
+
 | Test ID | Başlangıç Durumu | Olay | Beklenen Durum | Gerçekleşen Durum | Sonuç |
-|---------|------------------|------|----------------|-------------------|-------|
-| ST-01 | | | | | ✔ / ✘ |
+|---|---|---|---|---|---|
+| ST-01 | ACTIVE | freezeAccount | FROZEN | FROZEN | PASS |
+| ST-02 | ACTIVE | unfreezeAccount | Ret, ACTIVE | Ret, ACTIVE | PASS |
+| ST-03 | ACTIVE | closeAccount (0 TL) | CLOSED | CLOSED | PASS |
+| ST-04 | ACTIVE | closeAccount (1000 TL) | Ret, ACTIVE | Kapatma kabul edildi | FAIL (H-06) |
+| ST-05 | FROZEN | freezeAccount | Ret, FROZEN | Dondurma kabul edildi | FAIL (H-07) |
+| ST-06 | FROZEN | unfreezeAccount | ACTIVE | ACTIVE | PASS |
+| ST-07 | FROZEN | closeAccount (0 TL) | CLOSED | CLOSED | PASS |
+| ST-08 | FROZEN | closeAccount (1000 TL) | Ret, FROZEN | Kapatma kabul edildi | FAIL (H-06) |
+| ST-09 | CLOSED | freezeAccount | Ret, CLOSED | Ret, CLOSED | PASS |
+| ST-10 | CLOSED | unfreezeAccount | Ret, CLOSED | Ret, CLOSED | PASS |
+| ST-11 | CLOSED | closeAccount | Ret, CLOSED | Ret, CLOSED | PASS |
 
+#### Test ID ve Test Metodu Eşleştirmeleri
+
+Test sınıfı: `AccountServiceBlackBoxTest`
+
+| Test ID | Test Metodu | Gereksinim |
+|---|---|---|
+| ST-01 | `hesap_aktiftenDonduruldu` | R-5.1, R-5.2 |
+| ST-02 | `hesap_aktifHesapDondurmaKaldirma_reddedilmeli` | R-6.1, G-4 |
+| ST-03 | `hesap_aktiftenKapali` | R-7.1, R-7.2, R-7.3 |
+| ST-04 | `hesap_aktifBakiyeliKapatma_reddedilmeli` | R-7.2, G-4 |
+| ST-05 | `hesap_tekrarDondurma_reddedilmeli` | R-5.1, G-4 |
+| ST-06 | `hesap_donduruldutanAktife` | R-6.1, R-6.2 |
+| ST-07 | `hesap_dondurulmusHesapKapatma_bakiyeSifirsa` | R-7.1, R-7.2, R-7.3 |
+| ST-08 | `hesap_dondurulmusBakiyeliKapatma_reddedilmeli` | R-7.2, G-4 |
+| ST-09 | `hesap_kapaliHesapDondurma_reddedilmeli` | R-5.1, R-7.4, G-4 |
+| ST-10 | `hesap_kapaliHesapYenidenAcilamaz` | R-6.1, R-7.4, G-4 |
+| ST-11 | `hesap_tekrarKapatma_reddedilmeli` | R-7.1, G-4 |
+
+#### Durum Geçiş Testlerinin Değerlendirilmesi
+
+- Toplam test sayısı: 11
+- Başarılı test sayısı: 8
+- Başarısız test sayısı: 3
+- Başarı oranı: %72,73
+- Yeni hata kaydı sayısı: 2 (H-06 ve H-07)
+
+ACTIVE ve FROZEN durumlarındaki bakiyeli hesapların
+kapatılabildiği tespit edilmiştir. Bu iki bulgu R-7.2
+gereksiniminin ihlali nedeniyle geçici olarak H-06
+hata kaydı altında birleştirilmiştir.
+
+FROZEN durumundaki hesabın tekrar dondurulabilmesi
+R-5.1 gereksiniminin ihlali olarak H-07 hata kaydına
+eklenmiştir.
+
+Başarısız testlerde beklenen istisna fırlatılmadığı
+için sonraki bakiye ve durum doğrulamalarına
+ulaşılamamıştır.
+
+Hata yakalayan üç test @Tag("hata") ile
+işaretlenmiştir.
 ---
+### Kara Kutu Testlerinin Genel Değerlendirilmesi
 
+| Test Tekniği | Test Metodu Sayısı | Başarılı | Başarısız |
+|---|---:|---:|---:|
+| Denklik Sınıfı Bölümleme (EP) | 9 | 8 | 1 |
+| Sınır Değer Analizi (BVA) | 18 | 15 | 3 |
+| Karar Tablosu (DT) | 8 | 5 | 3 |
+| Durum Geçiş Testi (ST) | 11 | 8 | 3 |
+| Toplam | 46 | 36 | 10 |
+
+- Toplam test metodu sayısı: 46
+- Başarılı test sayısı: 36
+- Hata yakalayan test sayısı: 10
+- Başarı oranı: %78,26
+- Oluşturulan hata kaydı sayısı: 7
+
+Karar tablosundaki limit kuralları için daha önce
+yazılan 12 BVA testinden yararlanılmıştır.
+Bu testler toplam metot sayısına ikinci kez
+eklenmemiştir.
+
+EP-02 ve BVA-01 aynı test girdisini farklı test
+teknikleri açısından değerlendirmektedir.
+
+Kara kutu testleri uygulamanın kaynak kodu
+incelenmeden, gereksinimler belgesi esas alınarak
+tasarlanmıştır.
+
+#### Etiketsiz Testlerin Toplu Sonucu
+
+Çalıştırılan komut:
+
+`mvn "-Dtest=AccountServiceBlackBoxTest" "-DexcludedGroups=hata" test`
+
+- Tests run: 36
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- BUILD SUCCESS
+
+![Kara Kutu Test Sonuçları](img/Kara-kutu-test-sonuclari.png)
+
+#### Hata Etiketli Testlerin Toplu Sonucu
+
+Çalıştırılan komut:
+
+`mvn "-Dtest=AccountServiceBlackBoxTest" "-Dgroups=hata" "-DexcludedGroups=" test`
+
+- Tests run: 10
+- Failures: 8
+- Errors: 2
+- Skipped: 0
+- BUILD FAILURE
+
+Hata etiketli testlerin başarısız olması beklenen
+bir sonuçtur. Bu testler uygulamanın gereksinimlere
+aykırı davranışlarını göstermektedir.
+
+![Kara Kutu Hata Test Sonuçları](img/Kara-kutu-hata-test-sonuclari.png)
 ## 3. Beyaz Kutu Test Sonuçları
 (JaCoCo ekran görüntüsü ve açıklama)
 
@@ -341,6 +473,8 @@ uygulamanın kaynak koduna müdahale edilmemiştir.
 | H-03 | PREMIUM günlük çekim limitine eşit tutarın reddedilmesi | BVA | Orta |
 | H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT | Yüksek |
 | H-05 | Aynı hesaba para transferi yapılabilmesi | DT | Yüksek |
+| H-06 | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılabilmesi | ST | Yüksek |
+| H-07 | FROZEN hesabın tekrar dondurulabilmesi | ST | Yüksek |
 
 ### H-01 — Sıfır tutarlı para yatırma işleminin kabul edilmesi
 
@@ -362,7 +496,9 @@ Her iki test de `@Tag("hata")` ile işaretlenmiştir.
 G-4 kapsamındaki bakiye ve durum kontrollerine,
 beklenen istisna oluşmadığı için ulaşılamamıştır.
 
-![H-01 Hata Kanıtı](img/H-01-sifir-tutar-hatasi.png) 
+![H-01 EP-02 Hata Kanıtı](img/H-01-sifir-tutar-hatasi.png)
+
+![H-01 BVA-01 Hata Kanıtı](img/BVA-01-H-01.png) 
 
 ### H-02 — Hesap bakiyesinin tamamının çekilememesi
 
@@ -386,9 +522,7 @@ Tests run: 1, Failures: 0, Errors: 1, Skipped: 0
 Test `@Tag("hata")` ile işaretlenmiştir.
 Hata tekrar çalıştırılarak doğrulanmıştır.
 
-![H-01 EP-02 Hata Kanıtı](img/H-01-sifir-tutar-hatasi.png)
-
-![H-01 BVA-01 Hata Kanıtı](img/BVA-01-H-01.png)
+![H-02 Hata Kanıtı](img/H-02-tam-bakiye-cekim-hatasi.png)
 
 ### H-03 — PREMIUM günlük çekim limitine eşit tutarın reddedilmesi
 
@@ -445,6 +579,7 @@ Her iki test de `@Tag("hata")` ile işaretlenmiştir.
 ![H-04 DT-03 Hata Kanıtı](img/H-04-dondurulmus-hedef-transfer-hatasi.png)
 
 ![H-04 DT-06 Hata Kanıtı](img/H-04-kapali-hedef-transfer-hatasi.png)
+
 ### H-05 — Aynı hesaba para transferi yapılabilmesi
 
 | Alan | Açıklama |
@@ -469,6 +604,61 @@ sonraki bakiye ve durum kontrollerine ulaşılamamıştır.
 Test `@Tag("hata")` ile işaretlenmiştir.
 
 ![H-05 Hata Kanıtı](img/H-05-ayni-hesaba-transfer-hatasi.png)
+
+### H-06 — Bakiyesi bulunan hesabın kapatılabilmesi
+
+| Alan | Açıklama |
+|---|---|
+| Hata No | H-06 |
+| Açıklama | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılmasına izin verilmektedir. |
+| İhlal edilen gereksinim | R-7.2 |
+| Yeniden üretme adımları (ST-04) | 1. 1000 TL bakiyeli STANDARD hesap oluştur. 2. ACTIVE durumundaki hesabı kapatmayı dene. |
+| Yeniden üretme adımları (ST-08) | 1. 1000 TL bakiyeli STANDARD hesap oluştur. 2. Hesabı dondur. 3. FROZEN durumundaki hesabı kapatmayı dene. |
+| Beklenen | Kapatma işlemi reddedilmeli, hesap durumu ve 1000 TL bakiye korunmalıdır. |
+| Gerçekleşen | Her iki senaryoda da kapatma işlemi kabul edilmiş ve beklenen istisna fırlatılmamıştır. |
+| Yakalayan test | `AccountServiceBlackBoxTest.hesap_aktifBakiyeliKapatma_reddedilmeli` ve `AccountServiceBlackBoxTest.hesap_dondurulmusBakiyeliKapatma_reddedilmeli` |
+| Test ID | ST-04, ST-08 |
+| Hangi teknikle bulundu | Durum Geçiş Testi (ST) |
+| Etki seviyesi | Yüksek |
+
+R-7.2 gereksinimine göre yalnızca sıfır bakiyeli
+hesaplar kapatılabilir.
+
+Beklenen istisna fırlatılmadığından sonraki bakiye
+ve durum kontrollerine ulaşılamamıştır. Bu nedenle
+para kaybı gerçekleştiği henüz doğrulanmamıştır.
+
+İki bulgu geçici olarak aynı hata kaydında
+birleştirilmiştir. Kök neden beyaz kutu aşamasında
+incelenecektir.
+
+Her iki test @Tag("hata") ile işaretlenmiştir.
+
+![H-06 ST-04 Hata Kanıtı](img/H-06-bakiyeli-hesap-kapatma-hatasi.png)
+
+![H-06 ST-08 Hata Kanıtı](img/H-06-dondurulmus-bakiyeli-hesap-kapatma-hatasi.png)
+
+### H-07 — Dondurulmuş hesabın tekrar dondurulabilmesi
+
+| Alan | Açıklama |
+|---|---|
+| Hata No | H-07 |
+| Açıklama | FROZEN durumundaki hesabın tekrar dondurulmasına izin verilmektedir. |
+| İhlal edilen gereksinim | R-5.1 |
+| Yeniden üretme adımları | 1. 1000 TL bakiyeli STANDARD hesap oluştur. 2. Hesabı dondur. 3. Aynı hesap üzerinde tekrar dondurma işlemi gerçekleştir. |
+| Beklenen | İkinci dondurma işlemi reddedilmeli, hesap FROZEN kalmalı ve bakiye değişmemelidir. |
+| Gerçekleşen | İkinci dondurma işlemi kabul edilmiş ve beklenen istisna fırlatılmamıştır. |
+| Yakalayan test | `AccountServiceBlackBoxTest.hesap_tekrarDondurma_reddedilmeli` |
+| Test ID | ST-05 |
+| Hangi teknikle bulundu | Durum Geçiş Testi (ST) |
+| Etki seviyesi | Yüksek |
+
+R-5.1 gereksinimine göre yalnızca ACTIVE durumundaki
+hesaplar dondurulabilir.
+
+Test @Tag("hata") ile işaretlenmiştir.
+
+![H-07 Hata Kanıtı](img/H-07-tekrar-dondurma-hatasi.png)
 > Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
 > beklenen / gerçekleşen davranışı belirtin.
 
