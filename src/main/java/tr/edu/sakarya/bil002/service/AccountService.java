@@ -1,6 +1,7 @@
 package tr.edu.sakarya.bil002.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 
@@ -226,5 +227,9 @@ public class AccountService {
     private String generateAccountNumber() {
         long number = 1_000_000_000L + random.nextLong(9_000_000_000L);
         return String.valueOf(number);
+    }
+    public Map<String, Number> getAccountSummary(String accountNumber) {
+        getAccount(accountNumber);
+        return transactionService.getAccountSummary(accountNumber);
     }
 }

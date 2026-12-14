@@ -1,6 +1,7 @@
 package tr.edu.sakarya.bil002.service;
 
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,5 +47,26 @@ public class TransactionService {
                 .stream()
                 .mapToDouble(Transaction::getAmount)
                 .sum();
+    }
+    public Map<String, Number> getAccountSummary(String accountNumber) {
+        List<Transaction> transactions = getHistory(accountNumber);
+
+        double totalDeposited = 0.0;
+        double totalWithdrawn = 0.0;
+
+        for (Transaction transaction : transactions) {
+            if (transaction.getStatus() == TransactionStatus.SUCCESS) {
+                if (transaction.getType() == TransactionType.DEPOSIT) {
+                    totalDeposited += transaction.getAmount();
+                } else if (transaction.getType() == TransactionType.WITHDRAWAL) {
+                    totalWithdrawn += transaction.getAmount();
+                }
+            }
+        }
+
+        return Map.of(
+                "totalDeposited", totalDeposited,
+                "totalWithdrawn", totalWithdrawn,
+                "transactionCount", transactions.size());
     }
 }
