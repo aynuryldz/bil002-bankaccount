@@ -809,12 +809,6 @@ Kasıtlı hatalara müdahale edilmemiş ve ilgili senaryolar
 
 Normal senaryoların çalıştırılması:
 
-```powershell
-mvn "-Dtest=CucumberRunnerTest" "-DexcludedGroups=hata" test
-### 5.4 Test Çalıştırma Sonuçları
-
-Normal senaryoların çalıştırılması:
-
 `mvn "-Dtest=CucumberRunnerTest" "-DexcludedGroups=hata" test`
 
 - Çalıştırılan senaryo: 15
@@ -854,11 +848,104 @@ kontrolünde herhangi bir kural ihlali tespit edilmemiştir.
 ---
 
 ## 6. Entegrasyon ve API Testleri
-(Postman koleksiyonu özeti)
+
+### 6.1 MockMvc Entegrasyon Testleri
+
+Spring Boot ve MockMvc kullanılarak HTTP isteklerinin
+controller, service ve veritabanı katmanları arasındaki
+akışı test edilmiştir.
+
+API Referansı ve Gereksinimler belgesinin 7. bölümü
+esas alınarak HTTP durum kodları ve JSON yanıtları
+doğrulanmıştır.
+
+Testler aşağıdaki iki sınıfta gerçekleştirilmiştir:
+
+- `AccountControllerIntegrationTest.java`
+- `TransactionControllerIntegrationTest.java`
 
 | Test ID | Metot | Endpoint | Beklenen Kod | Gerçekleşen Kod | Sonuç |
-|---------|-------|----------|--------------|-----------------|-------|
-| API-01 | | | | | ✔ / ✘ |
+|---|---|---|---:|---:|---|
+| API-01 | GET | /api/accounts/{no} | 404 | 200 | FAIL (H-13) |
+| API-02 | POST | /api/accounts | 201 | 201 | PASS |
+| API-03 | POST | /api/accounts/{no}/deposit | 200 | 200 | PASS |
+| API-04 | GET | /api/accounts/{no} | 200 | 200 | PASS |
+| API-05 | POST | /api/accounts | 400 | 400 | PASS |
+| API-06 | GET | /api/accounts | 200 | 200 | PASS |
+| API-07 | POST | /api/accounts/{no}/deposit | 400 | 400 | PASS |
+| API-08 | POST | /api/accounts/{no}/withdraw | 200 | 200 | PASS |
+| API-09 | POST | /api/accounts/{no}/withdraw | 422 | 422 | PASS |
+| API-10 | POST | /api/accounts/{no}/freeze | 200 | 200 | PASS |
+| API-11 | POST | /api/accounts/{no}/freeze | 409 | 200 | FAIL (H-07) |
+| API-12 | POST | /api/accounts/{no}/unfreeze | 200 | 200 | PASS |
+| API-13 | POST | /api/accounts/{no}/unfreeze | 409 | 409 | PASS |
+| API-14 | POST | /api/accounts/{no}/close | 200 | 200 | PASS |
+| API-15 | POST | /api/accounts/{no}/close | 409 | 200 | FAIL (H-06) |
+| API-16 | POST | /api/accounts/{no}/interest | 200 | 200 | PASS |
+| API-17 | POST | /api/accounts/{no}/interest | 409 | 409 | PASS |
+| API-18 | GET | /api/accounts/{no}/transactions | 200 | 200 | PASS |
+| API-19 | GET | /api/accounts/{no}/transactions | 404 | 404 | PASS |
+| API-20 | GET | /api/accounts/{no}/summary | 404 | 404 | PASS |
+| API-21 | GET | /api/accounts | 406 | 406 | PASS |
+| API-22 | POST | /api/transactions/transfer | 200 | 200 | PASS |
+| API-23 | POST | /api/transactions/transfer | 422 | 422 | PASS |
+| API-24 | POST | /api/transactions/transfer | 409 | 200 | FAIL (H-04) |
+| API-25 | GET | /api/transactions/{no} | 200 | 200 | PASS |
+| API-26 | GET | /api/transactions/{no} | 404 | 404 | PASS |
+
+API-21 testinde desteklenmeyen XML yanıt formatı
+talep edilerek HTTP içerik uzlaşması doğrulanmıştır.
+406 durum kodu, Gereksinimler belgesinde özel olarak
+belirtilmeyen bir HTTP protokolü kontrolüdür.
+
+TDD aşamasında eklenen hesap özeti endpoint'inin
+başarılı istekleri TDD-01 ve TDD-02 testleriyle,
+bulunamayan hesap durumu ise API-20 ile doğrulanmıştır.
+
+### 6.2 Entegrasyon Testlerinin Toplu Sonuçları
+
+| Test Sınıfı | Toplam | Başarılı | Başarısız |
+|---|---:|---:|---:|
+| AccountControllerIntegrationTest | 21 | 18 | 3 |
+| TransactionControllerIntegrationTest | 5 | 4 | 1 |
+| **Toplam** | **26** | **22** | **4** |
+
+- Toplam entegrasyon testi: 26
+- Başarılı test: 22
+- Hata yakalayan test: 4
+- Başarı oranı: %84,62
+- Yeni hata kaydı: H-13
+
+H-04, H-06 ve H-07 hataları önceki test teknikleriyle
+bulunmuş olup entegrasyon testlerinde yeniden
+doğrulanmıştır.
+
+H-13 hatası, bulunamayan hesap sorgusuna 404 yerine
+200 yanıtı verilmesi nedeniyle tespit edilmiştir.
+
+Hata yakalayan testler @Tag("hata") ile işaretlenmiştir.
+Uygulamanın kasıtlı hatalarına müdahale edilmemiştir.
+
+Normal entegrasyon testlerinin çalıştırılması:
+
+`mvn "-Dtest=AccountControllerIntegrationTest,TransactionControllerIntegrationTest" "-DexcludedGroups=hata" test`
+
+![Entegrasyon Test Sonuçları](img/Entegrasyon-test-sonuclari.png)
+
+Hata etiketli entegrasyon testlerinin çalıştırılması:
+
+`mvn "-Dtest=AccountControllerIntegrationTest,TransactionControllerIntegrationTest" "-Dgroups=hata" "-DexcludedGroups=" test`
+
+![Entegrasyon Hata Test Sonuçları](img/Entegrasyon-hata-test-sonuclari.png)
+
+Entegrasyon aşamasından sonra Checkstyle kontrolü
+gerçekleştirilmiştir.
+
+![Entegrasyon Sonrası Checkstyle Sonucu](img/Checkstyle-entegrasyon-test-sonuclari.png)
+
+### 6.3 Postman API Testleri
+
+Postman çalışması tamamlandıktan sonra doldurulacaktır.
 
 ---
 
@@ -883,15 +970,16 @@ kontrolünde herhangi bir kural ihlali tespit edilmemiştir.
 | H-01 | Sıfır TL yatırma işleminin reddedilmemesi | EP, BVA | Orta |
 | H-02 | Hesap bakiyesinin tamamının çekilememesi | BVA | Orta |
 | H-03 | PREMIUM günlük çekim limitine eşit tutarın reddedilmesi | BVA | Orta |
-| H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT, BDD | Yüksek |
+| H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT, BDD, API | Yüksek |
 | H-05 | Aynı hesaba para transferi yapılabilmesi | DT | Yüksek |
-| H-06 | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılabilmesi | ST, BDD | Yüksek |
-| H-07 | FROZEN hesabın tekrar dondurulabilmesi | ST | Yüksek |
+| H-06 | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılabilmesi | ST, BDD, API | Yüksek |
+| H-07 | FROZEN hesabın tekrar dondurulabilmesi | ST, API | Yüksek |
 | H-08 | Yanlış faiz hesaplanması | Beyaz Kutu, BDD | Kritik |
 | H-09 | Negatif başlangıç bakiyesinin kabul edilmesi | Beyaz Kutu, BDD | Yüksek |
 | H-10 | Dondurulmuş hesaptan para çekilebilmesi | Beyaz Kutu, BDD | Kritik |
 | H-11 | Başarısız işlem kayıtlarının oluşturulmaması | Beyaz Kutu | Düşük |
 | H-12 | Önceki günün çekimlerinin günlük limite dahil edilmesi | Beyaz Kutu | Yüksek |
+| H-13 | Bulunamayan hesap sorgusunda 404 yerine 200 dönülmesi | API / Entegrasyon | Orta |
 
 ### H-01 — Sıfır tutarlı para yatırma işleminin kabul edilmesi
 
@@ -1008,6 +1096,12 @@ hedef hesap bakiyesi 500 TL'den 800 TL'ye değişmiştir.
 Beklenen istisna fırlatılmamıştır. Bu sonuçlar R-4.3
 ve G-4 gereksinimlerinin ihlal edildiğini göstermektedir.
 
+API-24 entegrasyon testinde dondurulmuş hedef hesaba
+transfer isteğinin 409 yerine 200 döndürdüğü
+doğrulanmıştır.
+
+![H-04 API Hata Kanıtı](img/API-dondurulmus-hedef-transfer-H-04.png)
+
 ![H-04 BDD Hata Kanıtı](img/BDD-para-transferi-H-04.png)
 
 ![H-04 DT-03 Hata Kanıtı](img/H-04-dondurulmus-hedef-transfer-hatasi.png)
@@ -1081,6 +1175,13 @@ senaryosu ile hata yeniden doğrulanmıştır.
 1000 TL bakiyeli hesabın ACTIVE durumunda kalması
 beklenirken hesap CLOSED durumuna geçmiştir.
 
+API-15 entegrasyon testinde bakiyeli hesabın kapatılması
+isteğinin 409 yerine 200 döndürdüğü doğrulanmıştır.
+JSON yanıtında hesabın bakiyesi 1000 TL ve durumu
+CLOSED olarak görülmüştür.
+
+![H-06 API Hata Kanıtı](img/API-bakiyeli-hesap-kapatma-H-06.png)
+
 ![H-06 BDD Hata Kanıtı](img/BDD-hesap-kapatma-H-06.png)
 
 ![H-06 ST-04 Hata Kanıtı](img/H-06-bakiyeli-hesap-kapatma-hatasi.png)
@@ -1106,6 +1207,12 @@ R-5.1 gereksinimine göre yalnızca ACTIVE durumundaki
 hesaplar dondurulabilir.
 
 Test @Tag("hata") ile işaretlenmiştir.
+
+API-11 entegrasyon testinde dondurulmuş hesabın tekrar
+dondurulması isteğinin 409 yerine 200 döndürdüğü
+doğrulanmıştır.
+
+![H-07 API Hata Kanıtı](img/API-tekrar-dondurma-H-07.png)
 
 ![H-07 Hata Kanıtı](img/H-07-tekrar-dondurma-hatasi.png)
 
@@ -1317,6 +1424,37 @@ reddedilmesi ayrıca test edilmemiştir.
 Test @Tag("hata") ile işaretlenmiştir.
 
 ![H-12 Hata Kanıtı](img/H-12-gunluk-cekim-tarih-filtreleme-hatasi.png)
+
+### H-13 — Bulunamayan hesap sorgusunda yanlış HTTP durum kodu
+
+| Alan | Açıklama |
+|---|---|
+| Hata No | H-13 |
+| Açıklama | Mevcut olmayan hesap sorgulandığında HTTP 404 yerine HTTP 200 dönmektedir. |
+| İhlal edilen gereksinim | R-10.2, Bölüm 7 |
+| Yeniden üretme adımları | 1. Mevcut olmayan bir hesap numarası belirle. 2. GET /api/accounts/{no} isteği gönder. 3. HTTP durum kodunu kontrol et. |
+| Beklenen | HTTP 404 Not Found dönmelidir. |
+| Gerçekleşen | HTTP 200 OK dönmüştür. |
+| Yakalayan test | `AccountControllerIntegrationTest.getAccount_bulunamayan_404Donmeli` |
+| Test ID | API-01 |
+| Hangi teknikle bulundu | API / Entegrasyon |
+| Etki seviyesi | Orta |
+
+#### Kök Neden
+
+AccountController sınıfındaki getAccount metodunda
+hesap bulunamadığında `ResponseEntity.ok(null)`
+döndürülmektedir.
+
+Bu nedenle mevcut olmayan hesap için 404 yerine
+200 durum kodu oluşmaktadır.
+
+Test @Tag("hata") ile işaretlenmiştir.
+Uygulamanın kaynak kodunda bu hataya müdahale edilmemiştir.
+
+![H-13 API Hata Kanıtı](img/H-13-bulunamayan-hesap-404-hatasi.png)
+
+---
 > Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
 > beklenen / gerçekleşen davranışı belirtin.
 
