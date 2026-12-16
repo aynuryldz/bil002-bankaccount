@@ -430,7 +430,9 @@ Kapsama ölçümünde kara kutu ve beyaz kutu testlerinden
 birlikte yararlanılmıştır.
 
 ### 3.1 Kod Kapsama Sonuçları
-
+Bu kapsama ölçümü, kara kutu ve beyaz kutu testleri
+tamamlandıktan sonra, TDD özelliği eklenmeden önce
+gerçekleştirilmiştir.
 Paket: `tr.edu.sakarya.bil002.service`
 
 - Branch Coverage: %100
@@ -622,23 +624,233 @@ kaydıyla birlikte toplam 12 hata kaydına ulaşılmıştır.
 ---
 
 ## 4. TDD Uygulaması
-(Hangi özellik için, nasıl uygulandı)
 
-- **Özellik:**
-- **Kırmızı (Red):** Yazılan başarısız test ve hata çıktısı
-- **Yeşil (Green):** Testi geçiren en küçük kod değişikliği
-- **Yeniden düzenleme (Refactor):** Yapılan iyileştirme
-- **İlgili commit'ler:**
+### Özellik
+
+Test Güdümlü Geliştirme (TDD) yöntemi kullanılarak uygulamaya
+hesap özeti özelliği eklenmiştir.
+
+Geliştirilen endpoint:
+
+`GET /api/accounts/{accountNumber}/summary`
+
+| JSON Alanı | Açıklama |
+|---|---|
+| totalDeposited | Başarılı para yatırma işlemlerinin toplam tutarı |
+| totalWithdrawn | Başarılı para çekme işlemlerinin toplam tutarı |
+| transactionCount | Hesaba ait toplam kayıtlı işlem sayısı |
+
+Başlangıç bakiyesi para yatırma işlemi olarak değerlendirilmemiştir.
+Mevcut uygulamadaki kasıtlı hatalara müdahale edilmemiştir.
+
+### Kırmızı (Red)
+
+Yeni özellik geliştirilmeden önce `AccountSummaryTddTest.java`
+dosyasında iki test yazılmıştır.
+
+| Test ID | Test Metodu | Beklenen Sonuç |
+|---|---|---|
+| TDD-01 | getAccountSummary_islemliHesap_dogruOzet | HTTP 200, yatırılan 700 TL, çekilen 100 TL, işlem sayısı 3 |
+| TDD-02 | getAccountSummary_islemsizHesap_sifirOzet | HTTP 200, yatırılan 0 TL, çekilen 0 TL, işlem sayısı 0 |
+
+Endpoint henüz geliştirilmediği için her iki test de
+HTTP 200 yerine HTTP 404 yanıtı alarak başarısız olmuştur.
+
+Hata çıktısı:
+
+```text
+Status expected:<200> but was:<404>
+Tests run: 2, Failures: 2, Errors: 0, Skipped: 0
+BUILD FAILURE
+```
+
+![RED test sonuçları](img/TDD-RED-test-sonuclari.png)
+
+### Yeşil (Green)
+
+Testleri başarılı hale getirmek için `AccountController.java`
+sınıfına `getAccountSummary()` metodu eklenmiştir.
+
+Bu metot ile hesabın işlem geçmişi alınmış, başarılı para
+yatırma ve çekme işlemlerinin tutarları ayrı ayrı toplanmış,
+kayıtlı işlem sayısı hesaplanmış ve sonuç JSON formatında
+döndürülmüştür.
+
+RED aşamasında yazılan iki test değiştirilmeden tekrar
+çalıştırılmış ve başarılı olmuştur.
+
+![GREEN test sonuçları](img/TDD-GREEN-test-sonuclari.png)
+
+### Yeniden Düzenleme (Refactor)
+
+GREEN aşamasında controller içerisinde bulunan hesaplama
+mantığı, katmanların sorumluluklarını ayırmak amacıyla
+TransactionService sınıfına taşınmıştır.
+
+| Sınıf | Sorumluluk |
+|---|---|
+| AccountController | HTTP isteğini karşılamak ve yanıtı döndürmek |
+| AccountService | Hesabın varlığını kontrol etmek |
+| TransactionService | Hesap özeti değerlerini hesaplamak |
+
+Bu düzenleme ile tek sorumluluk ilkesine ve katmanlı mimariye
+daha uygun bir yapı oluşturulmuştur.
+
+Özelliğin işlevi ve JSON yanıt yapısı değiştirilmemiştir.
+Yeniden düzenleme sonrasında aynı iki test çalıştırılmış ve
+her ikisi de başarılı olmuştur.
+
+![REFACTOR test sonuçları](img/TDD-REFACTOR-test-sonuclari.png)
+
+Checkstyle kontrolü sıfır ihlal ile tamamlanmıştır.
+
+![Checkstyle sonucu](img/TDD-Checkstyle-sonuclari.png)
+
+### İlgili Commit'ler
+
+| Aşama | Commit Hash | Commit Mesajı |
+|---|---|---|
+| RED | `92feae0` | test(red): hesap ozeti icin basarisiz testler |
+| GREEN | `4102f72` | feat(green): hesap ozeti endpointi eklendi |
+| REFACTOR | `42f5aee` | refactor: ozet hesaplamasini TransactionService katmanina tasi |
+
+### Test Sonuçları
+
+| Aşama | Toplam | Başarılı | Başarısız | Sonuç |
+|---|---:|---:|---:|---|
+| RED | 2 | 0 | 2 | BUILD FAILURE |
+| GREEN | 2 | 2 | 0 | BUILD SUCCESS |
+| REFACTOR | 2 | 2 | 0 | BUILD SUCCESS |
+
+### CI/CD Doğrulaması
+
+REFACTOR commit'i GitHub'a gönderildikten sonra 13 numaralı
+CI/CD pipeline çalışması 54 saniyede başarılı olmuştur.
+
+Önceden hata etiketi ile işaretlenen 17 testin tamamı
+hataları yakalamaya devam etmiştir.
+
+![TDD pipeline sonucu](img/TDD-CI-Pipeline.png)
+
+RED, GREEN ve REFACTOR aşamaları ayrı commit'ler halinde
+gerçekleştirilerek TDD döngüsü tamamlanmıştır.
 
 ---
 
 ## 5. BDD Senaryoları
-(Feature dosyalarının listesi ve açıklamaları)
+
+BDD (Behavior Driven Development) yaklaşımı kapsamında
+Cucumber ve Gherkin kullanılarak uygulamanın iş kuralları
+senaryolarla test edilmiştir.
+
+Örnek feature dosyası değiştirilmemiş, ödev rehberinin
+5.4 bölümüne uygun olarak beş yeni feature dosyası
+oluşturulmuştur.
+
+### 5.1 Feature Dosyaları ve Test Sonuçları
 
 | Feature Dosyası | Senaryo Sayısı | Açıklama | Sonuç |
-|-----------------|----------------|----------|-------|
-| | | | |
+|---|---:|---|---|
+| `para_cekme.feature` | 4 | Geçerli çekim, yetersiz bakiye ve dondurulmuş hesaptan çekim | 3 PASS, 1 FAIL |
+| `para_transferi.feature` | 3 | Başarılı transfer, yetersiz bakiye ve dondurulmuş hedef hesap | 2 PASS, 1 FAIL |
+| `hesap_durumu.feature` | 4 | Dondurma, aktifleştirme ve hesap kapatma | 3 PASS, 1 FAIL |
+| `faiz_hesaplama.feature` | 4 | STANDARD ve PREMIUM faiz hesaplama, faiz kaydı ve dondurulmuş hesap kontrolü | 2 PASS, 2 FAIL |
+| `hesap_olusturma.feature` | 4 | Geçerli hesap türleri, geçersiz hesap türü ve negatif başlangıç bakiyesi | 3 PASS, 1 FAIL |
+| **Toplam** | **19** | **Öğrenci tarafından yazılan senaryo vakaları** | **13 PASS, 6 FAIL** |
 
+Hocanın verdiği `ornek_senaryo.feature` dosyasında bulunan
+iki başarılı senaryo bu tabloya dahil edilmemiştir.
+
+Örnek senaryolar dahil toplam 21 senaryo vakası bulunmaktadır.
+
+### 5.2 Adım Tanımları
+
+Adım tanımları `tr.edu.sakarya.bil002.bdd` paketinde
+oluşturulmuştur.
+
+| Feature Dosyası | Java Adım Tanımı |
+|---|---|
+| `para_cekme.feature` | `ParaCekmeAdimlari.java` |
+| `para_transferi.feature` | `ParaTransferiAdimlari.java` |
+| `hesap_durumu.feature` | `HesapDurumuAdimlari.java` |
+| `faiz_hesaplama.feature` | `FaizHesaplamaAdimlari.java` |
+| `hesap_olusturma.feature` | `HesapOlusturmaAdimlari.java` |
+
+Para çekme, faiz hesaplama ve hesap oluşturma
+senaryolarında farklı hesap türlerini test etmek için
+Scenario Outline ve Examples yapıları kullanılmıştır.
+
+Senaryolar iş diliyle yazılmış ve ilgili gereksinim
+kodları yorum satırlarında belirtilmiştir. Java adım
+tanımlarında beklenen işlem sonuçları, hesap bakiyeleri,
+hesap durumları ve gerekli işlem kayıtları doğrulanmıştır.
+
+### 5.3 BDD ile Doğrulanan Hatalar
+
+| Hata No | Feature Dosyası | Senaryo | İhlal Edilen Gereksinim |
+|---|---|---|---|
+| H-04 | `para_transferi.feature` | Dondurulmuş hedef hesaba transfer | R-4.3, G-4 |
+| H-06 | `hesap_durumu.feature` | Bakiyeli hesabın kapatılmasının reddedilmesi | R-7.2, G-4 |
+| H-08 | `faiz_hesaplama.feature` | STANDARD ve PREMIUM hesapların aylık faizinin hesaplanması | R-8.3 |
+| H-09 | `hesap_olusturma.feature` | Negatif bakiye ile hesap oluşturma | R-1.4 |
+| H-10 | `para_cekme.feature` | Dondurulmuş hesaptan para çekme | R-3.3, G-4 |
+
+Bu hatalar önceki kara kutu ve beyaz kutu aşamalarında
+tespit edilmiş olup BDD tekniğiyle yeniden doğrulanmıştır.
+
+Aynı hatalar için yeni hata numarası oluşturulmamıştır.
+H-08 iki farklı hesap türünde ortaya çıktığından toplam
+beş hata kaydı altı başarısız senaryo ile doğrulanmıştır.
+
+Kasıtlı hatalara müdahale edilmemiş ve ilgili senaryolar
+`@hata` etiketiyle işaretlenmiştir.
+
+### 5.4 Test Çalıştırma Sonuçları
+
+Normal senaryoların çalıştırılması:
+
+```powershell
+mvn "-Dtest=CucumberRunnerTest" "-DexcludedGroups=hata" test
+### 5.4 Test Çalıştırma Sonuçları
+
+Normal senaryoların çalıştırılması:
+
+`mvn "-Dtest=CucumberRunnerTest" "-DexcludedGroups=hata" test`
+
+- Çalıştırılan senaryo: 15
+- Başarılı: 15
+- Başarısız: 0
+- Sonuç: BUILD SUCCESS
+
+![BDD Başarılı Test Sonuçları](img/BDD-test-sonuclari.png)
+
+Hata etiketli senaryoların çalıştırılması:
+
+`mvn "-Dtest=CucumberRunnerTest" "-Dgroups=hata" "-DexcludedGroups=" test`
+
+- Çalıştırılan senaryo: 6
+- Başarılı: 0
+- Başarısız: 6
+- Sonuç: BUILD FAILURE (beklenen)
+
+![BDD Hata Test Sonuçları](img/BDD-hata-test-sonuclari.png)
+
+### 5.5 Değerlendirme
+
+Ödev rehberinde belirtilen, örnek dosya hariç en az
+beş feature dosyası oluşturma şartı sağlanmıştır.
+
+BDD testleri sayesinde uygulamanın gereksinimlere
+uygunluğu iş diliyle ifade edilen senaryolar üzerinden
+değerlendirilmiş ve daha önce bulunan iş kuralı
+ihlalleri yeniden kanıtlanmıştır.
+
+BDD aşamasından sonra gerçekleştirilen Checkstyle
+kontrolünde herhangi bir kural ihlali tespit edilmemiştir.
+
+![BDD Sonrası Checkstyle Sonucu](img/Checkstyle-BDD-test-sonuclari.png)
+
+---
 ---
 
 ## 6. Entegrasyon ve API Testleri
@@ -671,13 +883,13 @@ kaydıyla birlikte toplam 12 hata kaydına ulaşılmıştır.
 | H-01 | Sıfır TL yatırma işleminin reddedilmemesi | EP, BVA | Orta |
 | H-02 | Hesap bakiyesinin tamamının çekilememesi | BVA | Orta |
 | H-03 | PREMIUM günlük çekim limitine eşit tutarın reddedilmesi | BVA | Orta |
-| H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT | Yüksek |
+| H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT, BDD | Yüksek |
 | H-05 | Aynı hesaba para transferi yapılabilmesi | DT | Yüksek |
-| H-06 | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılabilmesi | ST | Yüksek |
+| H-06 | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılabilmesi | ST, BDD | Yüksek |
 | H-07 | FROZEN hesabın tekrar dondurulabilmesi | ST | Yüksek |
-| H-08 | Yanlış faiz hesaplanması | Beyaz Kutu | Kritik |
-| H-09 | Negatif başlangıç bakiyesinin kabul edilmesi | Beyaz Kutu | Yüksek |
-| H-10 | Dondurulmuş hesaptan para çekilebilmesi | Beyaz Kutu | Kritik |
+| H-08 | Yanlış faiz hesaplanması | Beyaz Kutu, BDD | Kritik |
+| H-09 | Negatif başlangıç bakiyesinin kabul edilmesi | Beyaz Kutu, BDD | Yüksek |
+| H-10 | Dondurulmuş hesaptan para çekilebilmesi | Beyaz Kutu, BDD | Kritik |
 | H-11 | Başarısız işlem kayıtlarının oluşturulmaması | Beyaz Kutu | Düşük |
 | H-12 | Önceki günün çekimlerinin günlük limite dahil edilmesi | Beyaz Kutu | Yüksek |
 
@@ -787,6 +999,16 @@ Bu nedenle iki bulgunun H-04 hata kaydı altında
 birleştirilmesi doğrulanmıştır.
 
 Her iki test de `@Tag("hata")` ile işaretlenmiştir.
+BDD aşamasında `para_transferi.feature` dosyasındaki
+"Dondurulmuş hedef hesaba transfer" senaryosu ile hata
+yeniden doğrulanmıştır.
+
+Kaynak hesap bakiyesi 1000 TL'den 700 TL'ye,
+hedef hesap bakiyesi 500 TL'den 800 TL'ye değişmiştir.
+Beklenen istisna fırlatılmamıştır. Bu sonuçlar R-4.3
+ve G-4 gereksinimlerinin ihlal edildiğini göstermektedir.
+
+![H-04 BDD Hata Kanıtı](img/BDD-para-transferi-H-04.png)
 
 ![H-04 DT-03 Hata Kanıtı](img/H-04-dondurulmus-hedef-transfer-hatasi.png)
 
@@ -852,6 +1074,14 @@ Bu nedenle iki bulgunun H-06 hata kaydı altında
 birleştirilmesi doğrulanmıştır.
 
 Her iki test @Tag("hata") ile işaretlenmiştir.
+BDD aşamasında `hesap_durumu.feature` dosyasındaki
+"Bakiyeli hesabın kapatılmasının reddedilmesi"
+senaryosu ile hata yeniden doğrulanmıştır.
+
+1000 TL bakiyeli hesabın ACTIVE durumunda kalması
+beklenirken hesap CLOSED durumuna geçmiştir.
+
+![H-06 BDD Hata Kanıtı](img/BDD-hesap-kapatma-H-06.png)
 
 ![H-06 ST-04 Hata Kanıtı](img/H-06-bakiyeli-hesap-kapatma-hatasi.png)
 
@@ -918,6 +1148,12 @@ birleştirilmiştir.
 
 Her iki test @Tag("hata") ile işaretlenmiştir.
 
+BDD aşamasında `faiz_hesaplama.feature` dosyasındaki
+Scenario Outline yapısı ile STANDARD ve PREMIUM
+hesapların faiz hesaplama hataları yeniden doğrulanmıştır.
+
+![H-08 BDD Hata Kanıtı](img/BDD-faiz-hesaplama-H-08.png)
+
 ![H-08 Hata Kanıtı](img/H-08-yanlis-faiz-hesaplama-hatasi.png)
 
 
@@ -948,6 +1184,13 @@ R-1.4 gereksiniminde yasaklanan hesap oluşturma
 işlemine izin verilmektedir.
 
 Test @Tag("hata") ile işaretlenmiştir.
+
+BDD aşamasında `hesap_olusturma.feature` dosyasındaki
+"Negatif bakiye ile hesap oluşturma" senaryosu ile
+-100 TL başlangıç bakiyeli hesap oluşturulabildiği
+yeniden doğrulanmıştır.
+
+![H-09 BDD Hata Kanıtı](img/BDD-hesap-olusturma-H-09.png)
 
 ![H-09 Hata Kanıtı](img/H-09-negatif-baslangic-bakiyesi-hatasi.png)
 
@@ -984,6 +1227,13 @@ doğrulandığından hata Kritik olarak
 sınıflandırılmıştır.
 
 Test @Tag("hata") ile işaretlenmiştir.
+
+BDD aşamasında `para_cekme.feature` dosyasındaki
+"Dondurulmuş hesaptan para çekme" senaryosu ile
+hesap bakiyesinin 1000 TL'den 700 TL'ye düştüğü
+yeniden doğrulanmıştır.
+
+![H-10 BDD Hata Kanıtı](img/BDD-para-cekme-H-10.png)
 
 ![H-10 Hata Kanıtı](img/H-10-dondurulmus-hesaptan-cekim-hatasi.png)
 
