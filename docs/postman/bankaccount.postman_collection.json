@@ -1,0 +1,1233 @@
+{
+  "info": {
+    "_postman_id": "d38592b7-7f80-4659-be15-531fca9501a7",
+    "name": "BIL002 - BankAccount API Testleri",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "56850259",
+    "_collection_link": "https://go.postman.co/collection/56850259-d38592b7-7f80-4659-be15-531fca9501a7?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "PM-01 - Gecerli hesap olusturma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-01 - R-1.1, R-1.2, R-1.4, R-1.6\r",
+              "\r",
+              "pm.test(\"HTTP 201 donmeli\", function () {\r",
+              "    pm.response.to.have.status(201);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hesap bilgileri dogru olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.ownerName).to.eql(\"Aynur\");\r",
+              "    pm.expect(sonuc.accountType).to.eql(\"STANDARD\");\r",
+              "    pm.expect(sonuc.balance).to.eql(1000);\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "    pm.expect(sonuc.accountNumber).to.be.a(\"string\");\r",
+              "\r",
+              "    pm.environment.set(\"hesapNo\", sonuc.accountNumber);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"ownerName\": \"Aynur\",\r\n    \"accountType\": \"STANDARD\",\r\n    \"initialBalance\": 1000.0\r\n}\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-02 - Mevcut hesabi sorgulama",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-02 - R-10.2\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Sorgulanan hesap bilgileri dogru olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.accountNumber).to.eql(\r",
+              "        pm.environment.get(\"hesapNo\")\r",
+              "    );\r",
+              "    pm.expect(sonuc.balance).to.eql(1000);\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-03 - Gecerli para yatirma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-03 - R-2.5\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Bakiye 1500 TL olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.balance).to.eql(1500);\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amount\": 500.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "deposit"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-04 - Negatif para yatirma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-04 - R-2.2\r",
+              "\r",
+              "pm.test(\"HTTP 400 donmeli\", function () {\r",
+              "    pm.response.to.have.status(400);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amount\": -500.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "deposit"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-05 - Gecerli para cekme",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-05 - R-3.6\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Bakiye 1200 TL olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.balance).to.eql(1200);\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amount\": 300.0\r\n}\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/withdraw",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-06 - Yetersiz bakiye ile para cekme",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-06 - R-3.4\r",
+              "\r",
+              "pm.test(\"HTTP 422 donmeli\", function () {\r",
+              "    pm.response.to.have.status(422);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"amount\": 1500.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/withdraw",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "withdraw"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-07 - Aktif hesabi dondurma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-07 - R-5.1\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hesap FROZEN olmali ve bakiye degismemeli\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.status).to.eql(\"FROZEN\");\r",
+              "    pm.expect(sonuc.balance).to.eql(1200);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/freeze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "freeze"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-08 - Dondurulmus hesabi tekrar dondurma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-08 - R-5.1 - H-07\r",
+              "\r",
+              "pm.test(\"HTTP 409 donmeli\", function () {\r",
+              "    pm.response.to.have.status(409);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/freeze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "freeze"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-09 - Dondurulmus hesabi aktiflestirme",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-09 - R-6.1\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hesap ACTIVE olmali ve bakiye degismemeli\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "    pm.expect(sonuc.balance).to.eql(1200);\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/unfreeze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "unfreeze"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-10 - Aktif hesabi tekrar aktiflestirme",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-10 - R-6.1\r",
+              "\r",
+              "pm.test(\"HTTP 409 donmeli\", function () {\r",
+              "    pm.response.to.have.status(409);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/unfreeze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "unfreeze"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-11 - Standart hesap faiz hesaplama",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-11 - R-8.2, R-8.3, R-8.4\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Faiz sonrasi bakiye 1203 TL olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.balance).to.be.closeTo(1203, 0.001);\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/interest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "interest"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-12 - Transfer hedef hesabi olusturma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-12 - R-1.2, R-1.4, R-1.6\r",
+              "\r",
+              "pm.test(\"HTTP 201 donmeli\", function () {\r",
+              "    pm.response.to.have.status(201);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hedef hesap bilgileri dogru olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.ownerName).to.eql(\"Zeynep\");\r",
+              "    pm.expect(sonuc.balance).to.eql(500);\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "    pm.expect(sonuc.accountNumber).to.be.a(\"string\");\r",
+              "\r",
+              "    pm.environment.set(\"hedefHesapNo\", sonuc.accountNumber);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"ownerName\": \"Zeynep\",\r\n    \"accountType\": \"STANDARD\",\r\n    \"initialBalance\": 500.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-13 - Basarili para transferi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-13 - R-4.6\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Transfer bilgileri dogru olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.fromAccount).to.eql(\r",
+              "        pm.environment.get(\"hesapNo\")\r",
+              "    );\r",
+              "    pm.expect(sonuc.toAccount).to.eql(\r",
+              "        pm.environment.get(\"hedefHesapNo\")\r",
+              "    );\r",
+              "    pm.expect(sonuc.amount).to.eql(300);\r",
+              "});\r",
+              "\r",
+              "const baseUrl = pm.environment.get(\"baseUrl\");\r",
+              "\r",
+              "pm.sendRequest(\r",
+              "    baseUrl + \"/api/accounts/\" + pm.environment.get(\"hesapNo\"),\r",
+              "    function (error, response) {\r",
+              "        pm.test(\"Kaynak bakiye 903 TL olmali\", function () {\r",
+              "            pm.expect(error).to.eql(null);\r",
+              "            pm.expect(response.code).to.eql(200);\r",
+              "            pm.expect(response.json().balance).to.eql(903);\r",
+              "        });\r",
+              "    }\r",
+              ");\r",
+              "\r",
+              "pm.sendRequest(\r",
+              "    baseUrl + \"/api/accounts/\" + pm.environment.get(\"hedefHesapNo\"),\r",
+              "    function (error, response) {\r",
+              "        pm.test(\"Hedef bakiye 800 TL olmali\", function () {\r",
+              "            pm.expect(error).to.eql(null);\r",
+              "            pm.expect(response.code).to.eql(200);\r",
+              "            pm.expect(response.json().balance).to.eql(800);\r",
+              "        });\r",
+              "    }\r",
+              ");"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccount\": \"{{hesapNo}}\",\r\n    \"toAccount\": \"{{hedefHesapNo}}\",\r\n    \"amount\": 300.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "transfer"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-14 - Yetersiz bakiye ile transfer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-14 - R-4.5\r",
+              "\r",
+              "pm.test(\"HTTP 422 donmeli\", function () {\r",
+              "    pm.response.to.have.status(422);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccount\": \"{{hesapNo}}\",\r\n    \"toAccount\": \"{{hedefHesapNo}}\",\r\n    \"amount\": 1000.0\r\n}\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "transfer"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-15 - Hesap islem gecmisini sorgulama",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-15 - R-2.6, R-3.7, R-4.7\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Basarili islemler gecmiste bulunmali\", function () {\r",
+              "    const islemler = pm.response.json();\r",
+              "\r",
+              "    pm.expect(islemler).to.be.an(\"array\");\r",
+              "\r",
+              "    const basarili = islemler.filter(\r",
+              "        islem => islem.status === \"SUCCESS\"\r",
+              "    );\r",
+              "\r",
+              "    pm.expect(basarili.some(\r",
+              "        islem => islem.type === \"DEPOSIT\" &&\r",
+              "                 islem.amount === 500\r",
+              "    )).to.be.true;\r",
+              "\r",
+              "    pm.expect(basarili.some(\r",
+              "        islem => islem.type === \"WITHDRAWAL\" &&\r",
+              "                 islem.amount === 300\r",
+              "    )).to.be.true;\r",
+              "\r",
+              "    pm.expect(basarili.some(\r",
+              "        islem => islem.type === \"INTEREST\" &&\r",
+              "                 islem.amount === 3\r",
+              "    )).to.be.true;\r",
+              "\r",
+              "    pm.expect(basarili.some(\r",
+              "        islem => islem.type === \"TRANSFER\" &&\r",
+              "                 islem.amount === 300 &&\r",
+              "                 islem.balanceAfter === 903\r",
+              "    )).to.be.true;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "transactions"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-16 - Hedef hesap islem gecmisi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-16 - R-4.7\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Gelen transfer kaydi bulunmali\", function () {\r",
+              "    const islemler = pm.response.json();\r",
+              "\r",
+              "    pm.expect(islemler).to.be.an(\"array\");\r",
+              "\r",
+              "    pm.expect(islemler.some(\r",
+              "        islem => islem.type === \"TRANSFER\" &&\r",
+              "                 islem.status === \"SUCCESS\" &&\r",
+              "                 islem.amount === 300 &&\r",
+              "                 islem.balanceAfter === 800\r",
+              "    )).to.be.true;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{hedefHesapNo}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{hedefHesapNo}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-17 - Transfer hedef hesabini dondurma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-17 - R-5.1\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hedef hesap FROZEN olmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.status).to.eql(\"FROZEN\");\r",
+              "    pm.expect(sonuc.balance).to.eql(800);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hedefHesapNo}}/freeze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hedefHesapNo}}",
+            "freeze"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-18 - Dondurulmus hedef hesaba transfer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-18 - R-4.3, G-4, G-5 - H-04\r",
+              "\r",
+              "pm.test(\"HTTP 409 donmeli\", function () {\r",
+              "    pm.response.to.have.status(409);\r",
+              "});\r",
+              "\r",
+              "const baseUrl = pm.environment.get(\"baseUrl\");\r",
+              "\r",
+              "pm.sendRequest(\r",
+              "    baseUrl + \"/api/accounts/\" + pm.environment.get(\"hesapNo\"),\r",
+              "    function (error, response) {\r",
+              "        pm.test(\"Kaynak bakiye degismemeli\", function () {\r",
+              "            pm.expect(error).to.eql(null);\r",
+              "            pm.expect(response.json().balance).to.eql(903);\r",
+              "        });\r",
+              "    }\r",
+              ");\r",
+              "\r",
+              "pm.sendRequest(\r",
+              "    baseUrl + \"/api/accounts/\" + pm.environment.get(\"hedefHesapNo\"),\r",
+              "    function (error, response) {\r",
+              "        pm.test(\"Hedef bakiye degismemeli\", function () {\r",
+              "            pm.expect(error).to.eql(null);\r",
+              "            pm.expect(response.json().balance).to.eql(800);\r",
+              "        });\r",
+              "    }\r",
+              ");"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"fromAccount\": \"{{hesapNo}}\",\r\n    \"toAccount\": \"{{hedefHesapNo}}\",\r\n    \"amount\": 100.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "transfer"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-19 - Bakiyeli hesabi kapatma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-19 - R-7.2 - H-06\r",
+              "\r",
+              "pm.test(\"HTTP 409 donmeli\", function () {\r",
+              "    pm.response.to.have.status(409);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/close",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{hesapNo}}",
+            "close"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-20 - Sifir bakiyeli hesap olusturma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-20 - R-1.4, R-1.6\r",
+              "\r",
+              "pm.test(\"HTTP 201 donmeli\", function () {\r",
+              "    pm.response.to.have.status(201);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Sifir bakiyeli aktif hesap olusturulmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.balance).to.eql(0);\r",
+              "    pm.expect(sonuc.status).to.eql(\"ACTIVE\");\r",
+              "    pm.expect(sonuc.accountNumber).to.be.a(\"string\");\r",
+              "\r",
+              "    pm.environment.set(\"sifirBakiyeliHesapNo\",\r",
+              "        sonuc.accountNumber);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"ownerName\": \"Merve\",\r\n    \"accountType\": \"STANDARD\",\r\n    \"initialBalance\": 0.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-21 - Sifir bakiyeli hesabi kapatma",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-21 - R-7.2, R-7.3\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hesap CLOSED olmali ve bakiye sifir kalmali\", function () {\r",
+              "    const sonuc = pm.response.json();\r",
+              "\r",
+              "    pm.expect(sonuc.status).to.eql(\"CLOSED\");\r",
+              "    pm.expect(sonuc.balance).to.eql(0);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{sifirBakiyeliHesapNo}}/close",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{sifirBakiyeliHesapNo}}",
+            "close"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-22 - Bulunamayan hesabi sorgulama",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-22 - R-10.2 - H-13\r",
+              "\r",
+              "pm.test(\"HTTP 404 donmeli\", function () {\r",
+              "    pm.response.to.have.status(404);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/1000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "1000000000"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-23 - Gecersiz hesap turu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-23 - R-1.2\r",
+              "\r",
+              "pm.test(\"HTTP 400 donmeli\", function () {\r",
+              "    pm.response.to.have.status(400);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Hata yaniti JSON olmali\", function () {\r",
+              "    pm.response.to.be.json;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"ownerName\": \"Aynur\",\r\n    \"accountType\": \"GOLD\",\r\n    \"initialBalance\": 1000.0\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PM-24 - Tum hesaplari listeleme",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// PM-24 - Hesap listeleme\r",
+              "\r",
+              "pm.test(\"HTTP 200 donmeli\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Olusturulan uc hesap listede bulunmali\", function () {\r",
+              "    const hesaplar = pm.response.json();\r",
+              "\r",
+              "    pm.expect(hesaplar).to.be.an(\"array\");\r",
+              "\r",
+              "    const numaralar = hesaplar.map(\r",
+              "        hesap => hesap.accountNumber\r",
+              "    );\r",
+              "\r",
+              "    pm.expect(numaralar).to.include(\r",
+              "        pm.environment.get(\"hesapNo\")\r",
+              "    );\r",
+              "\r",
+              "    pm.expect(numaralar).to.include(\r",
+              "        pm.environment.get(\"hedefHesapNo\")\r",
+              "    );\r",
+              "\r",
+              "    pm.expect(numaralar).to.include(\r",
+              "        pm.environment.get(\"sifirBakiyeliHesapNo\")\r",
+              "    );\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
