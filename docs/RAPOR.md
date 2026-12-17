@@ -1169,7 +1169,79 @@ serviste eşzamanlı yük altında tespit edilmiştir.
 ---
 
 ## 8. CI/CD Pipeline
-(GitHub Actions ekran görüntüsü)
+
+GitHub Actions kullanılarak otomatik derleme, statik analiz,
+test çalıştırma ve raporlama işlemleri gerçekleştirilmiştir.
+
+Pipeline yapılandırması `.github/workflows/ci.yml`
+dosyasında bulunmaktadır.
+
+| Pipeline Aşaması | Sonuç |
+|---|---|
+| Kaynak kodun alınması | Başarılı |
+| Java 17 kurulumu | Başarılı |
+| Maven bağımlılıklarının önbelleğe alınması | Başarılı |
+| Checkstyle kontrolü | Başarılı |
+| Derleme | Başarılı |
+| Normal testlerin çalıştırılması | Başarılı |
+| Hata etiketli testlerin ayrı çalıştırılması | Tamamlandı |
+| JaCoCo raporunun oluşturulması | Başarılı |
+| Test ve analiz raporlarının yüklenmesi | Başarılı |
+
+### 8.1. Pipeline Çalışma Sonuçları
+
+| Ölçüm | Sonuç |
+|---|---|
+| Pipeline çalışma numarası | 20 |
+| Commit | a777907 |
+| Dal | main |
+| Pipeline durumu | SUCCESS |
+| Toplam çalışma süresi | 53 saniye |
+| Oluşturulan artifact sayısı | 3 |
+
+![Başarılı CI/CD Pipeline](img/CI-CD-pipeline-sonucu.png)
+
+### 8.2. Normal Test Sonuçları
+
+Normal testler aşağıdaki komutla çalıştırılmıştır:
+
+`mvn -B test -DexcludedGroups=hata`
+
+| Ölçüm | Sonuç |
+|---|---:|
+| Toplam normal test | 88 |
+| Başarılı test | 88 |
+| Başarısız test | 0 |
+| Hata | 0 |
+| Atlanan test | 0 |
+
+![CI/CD Normal Test Sonuçları](img/CI-CD-normal-test-sonuclari.png)
+
+### 8.3. Hata Etiketli Testler
+
+Kasıtlı hataları yakalayan testler `@Tag("hata")`
+veya `@hata` ile etiketlenmiştir.
+
+Bu testler aşağıdaki komutla ayrı olarak çalıştırılmıştır:
+
+`mvn -B test -Dgroups=hata`
+
+| Ölçüm | Sonuç |
+|---|---:|
+| Toplam hata etiketli test | 27 |
+| Hatayı yakalayan test | 27 |
+| Geçen test | 0 |
+
+Hata etiketli testlerin başarısız olması beklenen davranıştır.
+Bu nedenle ilgili pipeline adımında
+`continue-on-error: true` yapılandırması kullanılmaktadır.
+
+Normal testlerin tamamı başarılı olmuş, hata etiketli
+testlerin tamamı beklenen hataları yakalamış ve
+pipeline SUCCESS durumunda tamamlanmıştır.
+
+JMeter ile tespit edilen H-14 hatası Maven test
+sayılarına dahil değildir.
 
 ---
 
