@@ -945,7 +945,111 @@ gerçekleştirilmiştir.
 
 ### 6.3 Postman API Testleri
 
-Postman çalışması tamamlandıktan sonra doldurulacaktır.
+API testleri Postman kullanılarak yerel ve canlı servis
+ortamlarında gerçekleştirilmiştir.
+
+İsteklerde HTTP durum kodları, JSON yanıtları, hesap
+durumları, bakiye değişimleri ve işlem kayıtları
+`pm.test()` kullanılarak doğrulanmıştır.
+
+Hesap numaraları ortam değişkenleri aracılığıyla
+istekler arasında taşınmıştır.
+
+#### Ortam Değişkenleri
+
+| Değişken | Açıklama |
+|---|---|
+| baseUrl | Yerel veya canlı servisin temel adresi |
+| hesapNo | Kaynak hesabın numarası |
+| hedefHesapNo | Transfer hedef hesabının numarası |
+| sifirBakiyeliHesapNo | Hesap kapatma testinde kullanılan hesap numarası |
+
+Yerel ve canlı servis için BIL002-Yerel ve BIL002-Canli
+olmak üzere iki ayrı ortam oluşturulmuştur.
+
+Kişisel canlı servis token'ı GitHub deposuna eklenmemiştir.
+
+#### Postman Test Senaryoları
+
+| Test ID | Senaryo | Beklenen Kod | Yerel | Canlı | Sonuç |
+|---|---|---:|---:|---:|---|
+| PM-01 | Geçerli hesap oluşturma | 201 | 201 | 201 | PASS |
+| PM-02 | Mevcut hesabı sorgulama | 200 | 200 | 200 | PASS |
+| PM-03 | Geçerli para yatırma | 200 | 200 | 200 | PASS |
+| PM-04 | Negatif para yatırma | 400 | 400 | 400 | PASS |
+| PM-05 | Geçerli para çekme | 200 | 200 | 200 | PASS |
+| PM-06 | Yetersiz bakiye ile para çekme | 422 | 422 | 422 | PASS |
+| PM-07 | Aktif hesabı dondurma | 200 | 200 | 200 | PASS |
+| PM-08 | Dondurulmuş hesabı tekrar dondurma | 409 | 200 | 200 | FAIL (H-07) |
+| PM-09 | Dondurulmuş hesabı aktifleştirme | 200 | 200 | 200 | PASS |
+| PM-10 | Aktif hesabı tekrar aktifleştirme | 409 | 409 | 409 | PASS |
+| PM-11 | STANDARD hesap faiz hesaplama | 200 | 200 | 200 | PASS |
+| PM-12 | Transfer hedef hesabı oluşturma | 201 | 201 | 201 | PASS |
+| PM-13 | Başarılı para transferi | 200 | 200 | 200 | PASS |
+| PM-14 | Yetersiz bakiye ile transfer | 422 | 422 | 422 | PASS |
+| PM-15 | Hesap işlem geçmişini sorgulama | 200 | 200 | 200 | PASS |
+| PM-16 | Hedef hesap işlem geçmişi | 200 | 200 | 200 | PASS |
+| PM-17 | Transfer hedef hesabını dondurma | 200 | 200 | 200 | PASS |
+| PM-18 | Dondurulmuş hedef hesaba transfer | 409 | 200 | 200 | FAIL (H-04) |
+| PM-19 | Bakiyeli hesabı kapatma | 409 | 200 | 200 | FAIL (H-06) |
+| PM-20 | Sıfır bakiyeli hesap oluşturma | 201 | 201 | 201 | PASS |
+| PM-21 | Sıfır bakiyeli hesabı kapatma | 200 | 200 | 200 | PASS |
+| PM-22 | Bulunamayan hesabı sorgulama | 404 | 200 | 200 | FAIL (H-13) |
+| PM-23 | Geçersiz hesap türü | 400 | 400 | 400 | PASS |
+| PM-24 | Tüm hesapları listeleme | 200 | 200 | 200 | PASS |
+
+#### Toplu Çalıştırma Sonuçları
+
+| Ölçüt | Yerel Ortam | Canlı Ortam |
+|---|---:|---:|
+| Koleksiyondaki istek sayısı | 24 | 24 |
+| Toplam doğrulama | 51 | 51 |
+| Başarılı doğrulama | 44 | 44 |
+| Başarısız doğrulama | 7 | 7 |
+| Çalıştırma hatası | 0 | 0 |
+| Atlanan doğrulama | 0 | 0 |
+| Başarı oranı | %86,27 | %86,27 |
+| Ortalama yanıt süresi | 8 ms | 280 ms |
+
+24 koleksiyon isteğinin 20'si başarılı, 4'ü
+başarısız olmuştur. Bir istek içerisinde birden
+fazla doğrulama bulunabildiğinden toplam doğrulama
+sayısı istek sayısından farklıdır.
+
+![İlk başarılı Postman isteği](img/Postman-PM-01-hesap-olusturma.png)
+
+![Postman yerel test sonuçları](img/Postman-yerel-test-sonuclari.png)
+
+![Postman canlı test sonuçları](img/Postman-canli-test-sonuclari.png)
+
+#### Postman ile Doğrulanan Hatalar
+
+| Hata No | Test ID | Açıklama |
+|---|---|---|
+| H-07 | PM-08 | Dondurulmuş hesabın tekrar dondurulabilmesi |
+| H-04 | PM-18 | Dondurulmuş hedef hesaba transfer yapılabilmesi |
+| H-06 | PM-19 | Bakiyesi bulunan hesabın kapatılabilmesi |
+| H-13 | PM-22 | Bulunamayan hesap için yanlış HTTP durum kodu dönülmesi |
+
+![H-07 Postman hata kanıtı](img/Postman-PM-08-tekrar-dondurma-H-07.png)
+
+![H-04 Postman hata kanıtı](img/Postman-PM-18-dondurulmus-hedef-transfer-H-04.png)
+
+![H-06 Postman hata kanıtı](img/Postman-PM-19-bakiyeli-hesap-kapatma-H-06.png)
+
+![H-13 Postman hata kanıtı](img/Postman-PM-22-bulunamayan-hesap-H-13.png)
+
+Daha önce tespit edilen dört hata Postman testleriyle
+yeniden doğrulanmıştır. Aynı hatalar için yeni hata
+numarası oluşturulmamıştır.
+
+Yerel ve canlı ortamda aynı koleksiyon kullanılmıştır.
+Çalıştırmalarda herhangi bir istek veya script
+çalıştırma hatası oluşmamıştır.
+
+Koleksiyon dosyası:
+
+[Postman API Test Koleksiyonu](postman/bankaccount.postman_collection.json)
 
 ---
 
@@ -970,16 +1074,16 @@ Postman çalışması tamamlandıktan sonra doldurulacaktır.
 | H-01 | Sıfır TL yatırma işleminin reddedilmemesi | EP, BVA | Orta |
 | H-02 | Hesap bakiyesinin tamamının çekilememesi | BVA | Orta |
 | H-03 | PREMIUM günlük çekim limitine eşit tutarın reddedilmesi | BVA | Orta |
-| H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT, BDD, API | Yüksek |
+| H-04 | FROZEN ve CLOSED hedef hesaplara transfer yapılabilmesi | DT, BDD, API, Postman | Yüksek |
 | H-05 | Aynı hesaba para transferi yapılabilmesi | DT | Yüksek |
-| H-06 | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılabilmesi | ST, BDD, API | Yüksek |
-| H-07 | FROZEN hesabın tekrar dondurulabilmesi | ST, API | Yüksek |
+| H-06 | Bakiyesi sıfır olmayan ACTIVE ve FROZEN hesapların kapatılabilmesi | ST, BDD, API, Postman | Yüksek |
+| H-07 | FROZEN hesabın tekrar dondurulabilmesi | ST, API, Postman | Yüksek |
 | H-08 | Yanlış faiz hesaplanması | Beyaz Kutu, BDD | Kritik |
 | H-09 | Negatif başlangıç bakiyesinin kabul edilmesi | Beyaz Kutu, BDD | Yüksek |
 | H-10 | Dondurulmuş hesaptan para çekilebilmesi | Beyaz Kutu, BDD | Kritik |
 | H-11 | Başarısız işlem kayıtlarının oluşturulmaması | Beyaz Kutu | Düşük |
 | H-12 | Önceki günün çekimlerinin günlük limite dahil edilmesi | Beyaz Kutu | Yüksek |
-| H-13 | Bulunamayan hesap sorgusunda 404 yerine 200 dönülmesi | API / Entegrasyon | Orta |
+| H-13 | Bulunamayan hesap sorgusunda 404 yerine 200 dönülmesi | API / Entegrasyon, Postman | Orta |
 
 ### H-01 — Sıfır tutarlı para yatırma işleminin kabul edilmesi
 
@@ -1100,6 +1204,9 @@ API-24 entegrasyon testinde dondurulmuş hedef hesaba
 transfer isteğinin 409 yerine 200 döndürdüğü
 doğrulanmıştır.
 
+PM-18 Postman testiyle hata yerel ve canlı servis
+ortamlarında yeniden doğrulanmıştır.
+
 ![H-04 API Hata Kanıtı](img/API-dondurulmus-hedef-transfer-H-04.png)
 
 ![H-04 BDD Hata Kanıtı](img/BDD-para-transferi-H-04.png)
@@ -1180,6 +1287,9 @@ isteğinin 409 yerine 200 döndürdüğü doğrulanmıştır.
 JSON yanıtında hesabın bakiyesi 1000 TL ve durumu
 CLOSED olarak görülmüştür.
 
+PM-19 Postman testiyle hata yerel ve canlı servis
+ortamlarında yeniden doğrulanmıştır.
+
 ![H-06 API Hata Kanıtı](img/API-bakiyeli-hesap-kapatma-H-06.png)
 
 ![H-06 BDD Hata Kanıtı](img/BDD-hesap-kapatma-H-06.png)
@@ -1211,6 +1321,9 @@ Test @Tag("hata") ile işaretlenmiştir.
 API-11 entegrasyon testinde dondurulmuş hesabın tekrar
 dondurulması isteğinin 409 yerine 200 döndürdüğü
 doğrulanmıştır.
+
+PM-08 Postman testiyle hata yerel ve canlı servis
+ortamlarında yeniden doğrulanmıştır.
 
 ![H-07 API Hata Kanıtı](img/API-tekrar-dondurma-H-07.png)
 
@@ -1451,6 +1564,9 @@ Bu nedenle mevcut olmayan hesap için 404 yerine
 
 Test @Tag("hata") ile işaretlenmiştir.
 Uygulamanın kaynak kodunda bu hataya müdahale edilmemiştir.
+
+PM-22 Postman testiyle hata yerel ve canlı servis
+ortamlarında yeniden doğrulanmıştır.
 
 ![H-13 API Hata Kanıtı](img/H-13-bulunamayan-hesap-404-hatasi.png)
 
