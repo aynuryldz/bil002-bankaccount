@@ -1054,11 +1054,117 @@ Koleksiyon dosyası:
 ---
 
 ## 7. Performans Testi Sonuçları
+
 (JMeter raporu özeti, grafik)
 
+Performans testi Apache JMeter 5.6.3 kullanılarak
+canlı BankAccount API servisi üzerinde gerçekleştirilmiştir.
+
+### 7.1. Test Senaryosu ve Yapılandırması
+
+| Parametre | Değer |
+|---|---|
+| Test ID | PERF-01 |
+| Test ortamı | Canlı servis |
+| Kullanıcı sayısı | 50 |
+| Test süresi | 60 saniye |
+| Ramp-up süresi | 1 saniye |
+| HTTP metodu | POST |
+| Endpoint | /api/accounts/{accountNumber}/deposit |
+| Hesap türü | STANDARD |
+| Başlangıç bakiyesi | 1000 TL |
+| Her işlemde yatırılan tutar | 1 TL |
+| Beklenen HTTP durum kodu | 200 |
+| İlgili gereksinimler | R-2.5, R-2.6 |
+
+Test kapsamında 50 eşzamanlı kullanıcının aynı banka
+hesabına 60 saniye boyunca para yatırması sağlanmıştır.
+Test sonunda hesap bakiyesi ve işlem geçmişi sorgulanarak
+bakiye tutarlılığı kontrol edilmiştir.
+
+![JMeter Test Planı](../performans/sonuclar/JMeter-test-plani.png)
+
+### 7.2. Performans Ölçümleri
+
 | Senaryo | Kullanıcı Sayısı | Ort. Yanıt Süresi (ms) | 90p (ms) | Throughput (istek/sn) | Hata % |
-|---------|------------------|------------------------|----------|-----------------------|--------|
-| | | | | | |
+|---|---:|---:|---:|---:|---:|
+| PERF-01 - Eşzamanlı para yatırma | 50 | 294,09 | 449 | 166,97 | 0,01 |
+
+| Ek Ölçüm | Sonuç |
+|---|---:|
+| Toplam istek sayısı | 10141 |
+| Başarılı istek sayısı | 10140 |
+| Başarısız istek sayısı | 1 |
+| Başarı oranı | %99,99 |
+| Medyan yanıt süresi | 234 ms |
+| P95 yanıt süresi | 796 ms |
+| Minimum yanıt süresi | 6 ms |
+| Maksimum yanıt süresi | 3251 ms |
+| APDEX | 0,951 |
+
+![JMeter Terminal Sonuçları](../performans/sonuclar/JMeter-yuk-testi-sonucu.png)
+
+![JMeter Aggregate Report](../performans/sonuclar/JMeter-aggregate-report.png)
+
+![JMeter Dashboard](../performans/sonuclar/JMeter-dashboard.png)
+
+![JMeter Yanıt Süresi Grafiği](../performans/sonuclar/JMeter-yanit-suresi-grafigi.png)
+
+### 7.3. Bakiye Tutarlılığı Kontrolü
+
+| Kontrol | Beklenen / Gerçekleşen |
+|---|---:|
+| Başlangıç bakiyesi | 1000 TL |
+| Başarılı para yatırma sayısı | 10140 |
+| Başarılı işlem geçmişi kaydı | 10140 |
+| İşlem geçmişindeki toplam yatırılan tutar | 10140 TL |
+| Beklenen bakiye | 11140 TL |
+| Gerçekleşen bakiye | 7968 TL |
+| Bakiye farkı | 3172 TL |
+| Test sonucu | FAIL (H-14) |
+
+Beklenen bakiye:
+
+1000 + (10140 × 1) = 11140 TL
+
+Gerçekleşen bakiye 7968 TL olarak ölçülmüştür.
+Başarılı para yatırma kayıtlarının tutarları toplamı
+10140 TL olmasına rağmen hesap bakiyesi 3172 TL
+eksik güncellenmiştir.
+
+![JMeter Bakiye Tutarsızlığı](../performans/sonuclar/JMeter-bakiye-tutarsizligi-H-14.png)
+
+![JMeter İşlem Geçmişi Doğrulaması](../performans/sonuclar/JMeter-islem-gecmisi-dogrulama-H-14.png)
+
+### 7.4. Sonuçların Değerlendirilmesi
+
+Canlı servis 50 eşzamanlı kullanıcı altında saniyede
+166,97 istek işleyebilmiştir. Ortalama yanıt süresi
+294,09 ms, 90. persentil yanıt süresi ise 449 ms olarak
+ölçülmüştür.
+
+10141 HTTP isteğinden yalnızca biri
+NoHttpResponseException nedeniyle başarısız olmuştur.
+Hata oranı %0,01'dir.
+
+Maksimum yanıt süresinin 3251 ms'ye ulaşması, bazı
+isteklerde yüksek gecikme yaşandığını göstermektedir.
+Bununla birlikte tek bir yük senaryosu ile performans
+darboğazının kesin kaynağı belirlenememiştir.
+
+HTTP başarı oranının yüksek olmasına rağmen hesap
+bakiyesi tutarlı şekilde güncellenmemiştir.
+Eşzamanlı bakiye güncellemelerinde meydana gelen
+tutarsızlık nedeniyle R-2.5 gereksinimi ihlal edilmiştir.
+
+Bu bulgu H-14 numaralı yeni hata kaydı olarak
+raporlanmıştır. Hata bu çalışma kapsamında canlı
+serviste eşzamanlı yük altında tespit edilmiştir.
+
+### 7.5. Performans Testi Dosyaları
+
+- [JMeter Test Planı](../performans/bankaccount-yuk-testi.jmx)
+- [JMeter CSV Test Sonuçları](../performans/sonuclar/yuk-testi.csv)
 
 ---
 
@@ -1084,6 +1190,7 @@ Koleksiyon dosyası:
 | H-11 | Başarısız işlem kayıtlarının oluşturulmaması | Beyaz Kutu | Düşük |
 | H-12 | Önceki günün çekimlerinin günlük limite dahil edilmesi | Beyaz Kutu | Yüksek |
 | H-13 | Bulunamayan hesap sorgusunda 404 yerine 200 dönülmesi | API / Entegrasyon, Postman | Orta |
+| H-14 | Eşzamanlı para yatırma işlemlerinde bakiye tutarsızlığı | Performans / Canlı Servis (JMeter) | Kritik |
 
 ### H-01 — Sıfır tutarlı para yatırma işleminin kabul edilmesi
 
@@ -1570,6 +1677,39 @@ ortamlarında yeniden doğrulanmıştır.
 
 ![H-13 API Hata Kanıtı](img/H-13-bulunamayan-hesap-404-hatasi.png)
 
+### H-14 — Eşzamanlı para yatırma işlemlerinde bakiye tutarsızlığı
+
+| Alan | Açıklama |
+|---|---|
+| Hata No | H-14 |
+| Açıklama | Eşzamanlı para yatırma işlemleri başarılı olarak kaydedilmesine rağmen yatırılan tutarların tamamı hesap bakiyesine yansımamaktadır. |
+| İhlal edilen gereksinim | R-2.5 |
+| Yeniden üretme adımları | 1. Canlı serviste 1000 TL bakiyeli STANDARD hesap oluştur. 2. JMeter ile 50 eşzamanlı kullanıcı kullanarak 60 saniye boyunca aynı hesaba 1 TL yatırma istekleri gönder. 3. Başarılı işlem sayısını belirle. 4. Hesap bakiyesini ve işlem geçmişini sorgula. 5. Beklenen bakiye ile gerçekleşen bakiyeyi karşılaştır. |
+| Beklenen | 11140 TL |
+| Gerçekleşen | 7968 TL |
+| Bakiye farkı | 3172 TL |
+| Yakalayan test | bankaccount-yuk-testi.jmx |
+| Test ID | PERF-01 |
+| Hangi teknikle bulundu | Performans / Canlı Servis Yük Testi |
+| Etki seviyesi | Kritik |
+
+#### Olası Kök Neden
+
+Eşzamanlı para yatırma işlemlerinde bakiye güncelleme
+işlemlerinin birbirini ezmesi (lost update) muhtemel
+kök nedendir. Kaynak kod düzeyindeki kesin neden
+doğrulanmamıştır.
+
+Başarılı 10140 para yatırma kaydının işlem geçmişinde
+bulunması ve toplam yatırılan tutarın 10140 TL olması,
+bakiye güncelleme tutarsızlığını doğrulamaktadır.
+
+Uygulamanın kaynak kodunda bu hataya müdahale
+edilmemiştir.
+
+![H-14 Bakiye Tutarsızlığı](../performans/sonuclar/JMeter-bakiye-tutarsizligi-H-14.png)
+
+![H-14 İşlem Geçmişi Kanıtı](../performans/sonuclar/JMeter-islem-gecmisi-dogrulama-H-14.png)
 ---
 > Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
 > beklenen / gerçekleşen davranışı belirtin.
