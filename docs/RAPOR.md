@@ -566,8 +566,7 @@ Test sınıfı: `AccountServiceWhiteBoxTest`
 | WB-19 | `getDailyWithdrawalTotal_sadeceBasariliCekimler` | R-3.5, R-4.8, Bölüm 3 |
 | WB-20 | `getTransactionHistory_basariliIslemler_yeniTarihOnce` | R-2.6, R-3.7, R-9.2, R-9.3 |
 
-### 3.4 Kapsanmayan Kodların Açıklanması
-
+### 3.4 TDD Öncesinde Kapsanmayan Kodların Açıklanması
 JaCoCo raporuna göre service paketinde bulunan
 48 dalın tamamı kapsanmıştır. Kapsanmayan dal
 bulunmamaktadır.
@@ -621,6 +620,33 @@ ihlalleri tespit edilmiştir.
 Beyaz kutu testleri sonucunda 5 yeni hata kaydı
 oluşturulmuştur. Kara kutu aşamasında bulunan 7 hata
 kaydıyla birlikte toplam 12 hata kaydına ulaşılmıştır.
+
+### 3.6. Tüm Testler Sonrasında Güncel Kod Kapsamı
+
+| Ölçüm | Kapsanan | Kapsanmayan | Toplam | Oran |
+|---|---:|---:|---:|---:|
+| Branch | 54 | 2 | 56 | %96,43 |
+| Instruction | 687 | 0 | 687 | %100 |
+| Line | 137 | 0 | 137 | %100 |
+| Method | 28 | 0 | 28 | %100 |
+| Class | 2 | 0 | 2 | %100 |
+
+TDD öncesindeki %100 dal kapsamı, hesap özeti
+özelliği eklendikten sonra %96,43 olarak ölçülmüştür.
+Ödevde belirtilen en az %80 dal kapsamı hedefi
+sağlanmaktadır.
+
+| Kapsanmayan Dal | Açıklama |
+|---|---|
+| getAccountSummary - SUCCESS dışındaki işlem durumu | Hesap özeti testlerinde başarısız işlem kaydı senaryosu çalıştırılmamıştır. |
+| getAccountSummary - DEPOSIT ve WITHDRAWAL dışındaki başarılı işlem türü | Hesap özeti testlerinde transfer veya faiz gibi diğer işlem türleri kullanılmamıştır. |
+
+![Güncel Service Kapsamı](img/JaCoCo-guncel-service-kapsama.png)
+
+![Kapsanmayan Dallar](img/JaCoCo-guncel-kapsanmayan-dallar.png)
+
+[Güncel JaCoCo CSV Raporu](kapsama/jacoco.csv)
+
 ---
 
 ## 4. TDD Uygulaması
@@ -845,7 +871,6 @@ kontrolünde herhangi bir kural ihlali tespit edilmemiştir.
 ![BDD Sonrası Checkstyle Sonucu](img/Checkstyle-BDD-test-sonuclari.png)
 
 ---
----
 
 ## 6. Entegrasyon ve API Testleri
 
@@ -1051,6 +1076,38 @@ Koleksiyon dosyası:
 
 [Postman API Test Koleksiyonu](postman/bankaccount.postman_collection.json)
 
+### 6.4. Canlı Servis Bağımsız Kabul Testleri
+
+Ödev rehberinin 5.9 bölümüne uygun olarak canlı
+serviste bağımsız kabul senaryoları gerçekleştirilmiştir.
+Her senaryo için yeni test hesapları oluşturulmuş
+ve yalnızca API üzerinden işlemler yapılmıştır.
+
+| Test ID | Senaryo | Gereksinim | Beklenen HTTP | Gerçekleşen HTTP | Sonuç |
+|---|---|---|---:|---:|---|
+| KABUL-01 | Dondurulmuş hedef hesaba transfer | R-4.3, G-4 | 409 | 200 | FAIL (H-04) |
+| KABUL-02 | Bakiyeli hesabın kapatılması | R-7.2 | 409 | 200 | FAIL (H-06) |
+| KABUL-03 | Dondurulmuş hesabın tekrar dondurulması | R-5.1 | 409 | 200 | FAIL (H-07) |
+| KABUL-04 | Bulunamayan hesabın sorgulanması | R-10.2 | 404 | 200 | FAIL (H-13) |
+
+KABUL-01 senaryosunda kaynak hesabın bakiyesi
+1000 TL'den 700 TL'ye, dondurulmuş hedef hesabın
+bakiyesi 500 TL'den 800 TL'ye değişmiştir.
+
+KABUL-02 senaryosunda 1000 TL bakiyesi bulunan
+hesap CLOSED durumuna geçmiştir.
+
+KABUL-03 senaryosunda tekrar dondurma işlemi
+hatalı biçimde kabul edilmiştir.
+
+KABUL-04 senaryosunda bulunmayan hesap için
+404 yerine 200 yanıtı alınmıştır.
+
+Dört bağımsız kabul senaryosu önceki hata
+kayıtlarını yeniden doğrulamıştır. Aynı hatalar
+için yeni hata numarası oluşturulmamıştır.
+
+![Bağımsız Canlı Servis Kabul Testleri](img/Canli-servis-bagimsiz-kabul-testleri.png)
 ---
 
 ## 7. Performans Testi Sonuçları
@@ -1782,10 +1839,101 @@ edilmemiştir.
 ![H-14 Bakiye Tutarsızlığı](../performans/sonuclar/JMeter-bakiye-tutarsizligi-H-14.png)
 
 ![H-14 İşlem Geçmişi Kanıtı](../performans/sonuclar/JMeter-islem-gecmisi-dogrulama-H-14.png)
----
-> Her hata için: ilgili gereksinim kodu (örn. R-3.4), hatayı yakalayan test metodu ve
-> beklenen / gerçekleşen davranışı belirtin.
-
----
 
 ## 10. Sonuç ve Değerlendirme
+
+Bu çalışmada BankAccount API uygulaması farklı yazılım
+doğrulama ve sınama teknikleri kullanılarak incelenmiştir.
+Testler sistem gereksinimleri referans alınarak
+tasarlanmış ve gerçekleştirilmiştir.
+
+### Test Çalışmalarının Genel Özeti
+
+| Test Tekniği | Test / Senaryo Sayısı |
+|---|---:|
+| Kara kutu testleri | 46 |
+| Beyaz kutu testleri | 20 |
+| TDD testleri | 2 |
+| BDD senaryoları (öğrenci tarafından hazırlanan) | 19 |
+| MockMvc entegrasyon testleri | 26 |
+| Postman API istekleri | 24 |
+| Toplam | 137 |
+
+Öğretim elemanı tarafından verilen iki örnek BDD
+senaryosu dahil edildiğinde toplam sayı 139 olmaktadır.
+
+GitHub Actions üzerinde çalıştırılan 115 otomatik testin
+88'i başarılı olmuş, hata etiketli 27 testin tamamı
+beklenen hataları yakalamıştır. Postman ve JMeter
+çalışmaları bu Maven test sayısına dahil değildir.
+
+Postman koleksiyonunda 24 istek ve 51 doğrulama
+gerçekleştirilmiştir. Yerel ve canlı servis ortamlarında
+44 doğrulama başarılı, 7 doğrulama başarısız olmuştur.
+
+JMeter ile 10141 HTTP isteği gerçekleştirilmiştir.
+Bu istekler bağımsız test senaryosu sayısı olarak
+değerlendirilmemiştir.
+
+Ayrıca dört bağımsız canlı servis kabul doğrulaması
+gerçekleştirilmiştir. Bunlar mevcut Postman hata
+senaryolarının yeniden doğrulaması olduğundan
+137 test/istek toplamına eklenmemiştir.
+
+### Test Tekniklerinin Hata Bulmadaki Katkısı
+
+| Test Tekniği | Tespit Edilen Hatalar / Katkı |
+|---|---|
+| Denklik sınıfı ve sınır değer analizi | H-01, H-02, H-03 |
+| Karar tablosu testi | H-04, H-05 |
+| Durum geçiş testi | H-06, H-07 |
+| Beyaz kutu testi | H-08, H-09, H-10, H-11, H-12 |
+| BDD | H-04, H-06, H-08, H-09, H-10 hatalarının iş senaryolarıyla doğrulanması |
+| Entegrasyon ve API testleri | H-13 hatasının bulunması ve önceki hataların HTTP katmanında doğrulanması |
+| Performans testi | H-14 eşzamanlı bakiye güncelleme tutarsızlığının bulunması |
+| TDD | Hesap özeti özelliğinin Red-Green-Refactor döngüsüyle geliştirilmesi |
+| Statik analiz | Kaynak kodun Checkstyle kurallarına uygunluğunun kontrol edilmesi |
+
+Toplam 14 farklı hata tespit edilmiştir. Aynı hatanın
+birden fazla test tekniğiyle bulunması yeni bir hata
+olarak sayılmamıştır.
+
+### Kod Kapsamı ve Sürekli Entegrasyon
+
+Tüm otomatik testler sonrasında service paketinin
+dal kapsamı %96,43 olarak ölçülmüştür. Ödevde belirtilen
+en az %80 dal kapsamı hedefi sağlanmıştır.
+
+Checkstyle kontrolleri başarıyla tamamlanmış ve
+GitHub Actions pipeline'ı başarılı sonuçlanmıştır.
+
+### Canlı Servis ve Eşzamanlılık Bulguları
+
+Canlı servis üzerinde gerçekleştirilen Postman testleri,
+yerel ortamda belirlenen API hatalarının yeniden
+doğrulanmasını sağlamıştır.
+
+H-14 numaralı bakiye tutarsızlığı bu çalışma kapsamında
+canlı servis üzerinde gerçekleştirilen eşzamanlı yük
+testinde ortaya çıkmıştır.
+
+10140 başarılı para yatırma işlemine rağmen hesap
+bakiyesinde 3172 TL eksiklik oluşması, HTTP durum
+kodlarının tek başına işlem doğruluğunu kanıtlamadığını
+göstermiştir.
+
+### Projeye Yeniden Başlanması Durumunda
+
+Projeye yeniden başlanması durumunda:
+
+- Gereksinim ve test senaryosu eşleştirmeleri başlangıçta hazırlanırdı.
+- Test verilerinin birbirinden bağımsızlığına daha fazla dikkat edilirdi.
+- Eşzamanlılık ve bakiye tutarlılığı testleri daha erken gerçekleştirilirdi.
+- Kod kapsamı her geliştirme aşamasından sonra yeniden ölçülürdü.
+- CI/CD kontrolleri geliştirme sürecinin başından itibaren takip edilirdi.
+
+Sonuç olarak farklı test tekniklerinin birbirini
+tamamladığı ve tek bir test tekniğinin uygulamadaki
+bütün hata türlerini belirlemek için yeterli olmadığı
+görülmüştür.
+
