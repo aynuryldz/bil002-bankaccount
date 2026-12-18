@@ -1,17 +1,14 @@
 # BIL 002 Dönem Projesi Test Raporu
 
-**Öğrenci Adı:**
-Aynur Yıldız
+**Öğrenci Adı:** Aynur Yıldız
 
-**Öğrenci No:**
-24010903084
+**Öğrenci No:** 24010903084
 
-**Tarih:**
+**Tarih:** 18.12.2026
 
-**Kısım 1 Repo URL (BankAccount):**
-https://github.com/aynuryldz/bil002-bankaccount
+**Kısım 1 Repo URL (BankAccount):** [https://github.com/aynuryldz/bil002-bankaccount](https://github.com/aynuryldz/bil002-bankaccount)
 
-**Kısım 2 Repo URL (Selenium + Cucumber):**
+**Kısım 2 Repo URL (Selenium + Cucumber):** [https://github.com/aynuryldz/bil002-selenium](https://github.com/aynuryldz/bil002-selenium)
 
 ---
 
@@ -78,7 +75,7 @@ tespit edilmemiştir.
 EP-02 testinde istisna doğrulaması başarısız olduğu için
 G-4 kontrollerine ulaşılamamıştır.
 
-[İlk dört başarılı EP testinin sonucu](img/EP-test-sonuclari.png)
+![İlk dört başarılı EP testinin sonucu](img/EP-test-sonuclari.png)
 
 ### 2.2 Sınır Değer Analizi Tablosu
 
@@ -467,7 +464,7 @@ yaklaşık gösterge olarak kullanılmıştır.
 
 ![JaCoCo Service Paketi Kapsama Sonuçları](img/JaCoCo-service-kapsama.png)
 
-[JaCoCo CSV Kapsama Raporu](kapsama/jacoco.csv)
+Güncel JaCoCo CSV raporu Bölüm 3.6'da verilmiştir.
 
 ### 3.2 Dal ve Test Metodu Eşleştirmeleri
 
@@ -1300,6 +1297,7 @@ pipeline SUCCESS durumunda tamamlanmıştır.
 JMeter ile tespit edilen H-14 hatası Maven test
 sayılarına dahil değildir.
 
+![CI/CD hata etiketli testlerin özeti](img/CI-CD-pipeline-sonucu.png)
 ---
 
 ## 9. Bulunan Hatalar
@@ -1936,4 +1934,218 @@ Sonuç olarak farklı test tekniklerinin birbirini
 tamamladığı ve tek bir test tekniğinin uygulamadaki
 bütün hata türlerini belirlemek için yeterli olmadığı
 görülmüştür.
+
+
+---
+
+# KISIM 2 — Selenium + Cucumber (Web Otomasyonu)
+
+## K2.1 Seçilen Uygulama
+
+- **Site / uygulama:** The Internet
+- **Site adresi:** https://the-internet.herokuapp.com/
+- **Repo adresi:** https://github.com/aynuryldz/bil002-selenium
+
+### Neden seçildi?
+
+The Internet uygulaması, web otomasyon testleri için hazırlanmış,
+herkese açık bir deneme uygulamasıdır. Kullanıcı girişi, oturum
+yönetimi, açılır liste ve dinamik eleman yükleme gibi farklı web
+işlevlerini test etme olanağı sağlamaktadır.
+
+Gerçek kullanıcı hesabı, kişisel veri, CAPTCHA veya gerçek ödeme
+gerektirmeden test yapılabilmesi nedeniyle tercih edilmiştir.
+Testlerde uygulamanın sunduğu demo kullanıcı bilgileri kullanılmıştır.
+
+### Test edilen akışlar
+
+1. Kullanıcı girişi, hata mesajları ve oturum yönetimi.
+2. Açılır listenin başlangıç durumu ve seçenek değiştirme işlemleri.
+3. Gizli ve sonradan oluşturulan web elemanlarının dinamik yüklenmesi.
+
+Testler Java 17, Maven, Selenium WebDriver 4.27.0,
+Cucumber-JVM 7.20.1, JUnit 5 ve Google Chrome kullanılarak
+gerçekleştirilmiştir.
+
+## K2.2 Senaryo Tablosu
+
+| Feature Dosyası | Senaryo Tanımı | Test Vakası | Pozitif/Negatif | Scenario Outline? | Kısa Açıklama |
+|---|---:|---:|---|---|---|
+| giris.feature | 3 | 5 | Pozitif ve negatif | Evet | Geçerli giriş, geçersiz giriş bilgileri, oturum kapatma ve yetkisiz erişim |
+| dropdown.feature | 3 | 3 | Pozitif | Hayır | Başlangıç durumu, seçilebilir seçenekler ve seçim değiştirme |
+| dinamik_yukleme.feature | 2 | 2 | Pozitif | Hayır | Gizli elemanın görünür olması ve yeni elemanın oluşturulması |
+| **Toplam** | **8** | **10** | | | |
+
+### Ayrıntılı Test Senaryoları
+
+| Test ID | Senaryo | Beklenen Sonuç | Gerçekleşen Sonuç | Sonuç |
+|---|---|---|---|---|
+| SEL-01 | Geçerli bilgilerle giriş | Güvenli alan görüntülenmeli | Secure Area görüntülendi | Başarılı |
+| SEL-02 | Geçersiz kullanıcı adı, parola ve boş kullanıcı adı | İlgili hata mesajı gösterilmeli ve giriş engellenmeli | Üç veri satırında da beklenen hata mesajı gösterildi | Başarılı |
+| SEL-03 | Oturum kapatma ve güvenli alana tekrar erişme | Giriş sayfasına dönülmeli ve yetkisiz erişim engellenmeli | Oturum kapatıldı ve korumalı sayfaya erişim engellendi | Başarılı |
+| SEL-04 | Açılır listenin başlangıç durumunu kontrol etme | Başlangıç seçeneği devre dışı ve iki seçenek seçilebilir olmalı | Beklenen başlangıç durumu ve seçenekler doğrulandı | Başarılı |
+| SEL-05 | Option 1 seçeneğini seçme | Option 1 seçili olmalı | Option 1 seçildi | Başarılı |
+| SEL-06 | Mevcut seçimi Option 2 olarak değiştirme | Option 2 seçili olmalı | Option 2 seçildi | Başarılı |
+| SEL-07 | Gizli elemanın dinamik yüklenmesi | Başlangıçta gizli olan eleman görünür olmalı | Hello World! metni görüntülendi | Başarılı |
+| SEL-08 | Başlangıçta bulunmayan elemanın oluşturulması | Yükleme sonrasında eleman oluşturulmalı ve görünür olmalı | Hello World! metni görüntülendi | Başarılı |
+
+SEL-02 senaryosu Scenario Outline ve Examples kullanılarak
+üç farklı giriş verisiyle çalıştırılmıştır. Bu nedenle sekiz
+senaryo tanımından toplam on test vakası elde edilmiştir.
+
+SEL-03 ve SEL-04 senaryoları ilk test çalıştırmasından sonra
+ek doğrulamalarla güçlendirilmiştir. Dinamik yükleme senaryoları
+SEL-07 ve SEL-08 ise test kapsamını genişletmek amacıyla eklenmiştir.
+
+Tablodaki sonuçlar son başarılı test çalıştırmasına aittir.
+
+## K2.3 Page Object Model Yapısı
+
+| Page Sınıfı | Sorumluluğu |
+|---|---|
+| LoginPage.java | Kullanıcı adı, parola, giriş butonu, giriş ekranı ve hata mesajlarının kontrolü |
+| SecurePage.java | Güvenli alan başlığının doğrulanması, oturum kapatma ve korumalı sayfaya erişim |
+| DropdownPage.java | Açılır liste, seçilen seçenek, başlangıç durumu ve seçilebilir seçeneklerin kontrolü |
+| DynamicLoadingPage.java | Yükleme işleminin başlatılması, dinamik elemanın varlık ve görünürlük kontrolü |
+
+Web elemanlarına ait locator tanımları ilgili Page Object
+sınıflarında tutulmuştur.
+
+WebSteps.java sınıfı Gherkin adımlarını Page Object metotlarına
+bağlamakta ve JUnit assertion metotlarıyla sonuçları doğrulamaktadır.
+Step Definitions sınıfında doğrudan locator kullanılmamıştır.
+
+CucumberTestRunner.java sınıfı JUnit Platform Suite kullanılarak
+hazırlanmış ve features klasöründeki senaryoları çalıştıracak
+şekilde yapılandırılmıştır.
+
+## K2.4 Bekleme (Wait) Stratejisi
+
+Testlerde sabit süreli Thread.sleep yerine Selenium WebDriverWait
+ve ExpectedConditions kullanılmıştır.
+
+| Page Sınıfı | Bekleme Koşulu | Süre |
+|---|---|---:|
+| LoginPage | Eleman görünürlüğü, tıklanabilirlik ve URL kontrolü | 10 saniye |
+| SecurePage | Güvenli alan URL kontrolü, başlık görünürlüğü ve çıkış butonunun tıklanabilirliği | 10 saniye |
+| DropdownPage | Açılır listenin görünürlüğü ve tıklanabilirliği | 10 saniye |
+| DynamicLoadingPage | Başlatma butonunun tıklanabilirliği ve dinamik sonuç elemanının görünürlüğü | 15 saniye |
+
+SEL-07 senaryosunda sonuç elemanının başlangıçta mevcut fakat
+gizli olduğu; SEL-08 senaryosunda ise başlangıçta bulunmadığı
+doğrulanmıştır.
+
+Yükleme işlemi sonrasında her iki senaryoda sonuç elemanının
+görünür olması WebDriverWait ile beklenmiş ve metin içeriğinin
+Hello World! olduğu doğrulanmıştır.
+
+Her senaryo için Cucumber @Before kancasıyla yeni tarayıcı
+oturumu oluşturulmuş ve @After kancasıyla oturum kapatılmıştır.
+Böylece senaryolar arasındaki oturum bağımlılığı azaltılmıştır.
+
+## K2.5 Karşılaşılan Sorunlar ve Çözümler
+
+### Dinamik yükleme senaryosunda erişim zaman aşımı
+
+SEL-08 senaryosunun bir headless çalıştırmasında Selenium,
+Start butonunun tıklanabilir olmasını beklerken TimeoutException
+hatası üretmiştir.
+
+Bu çalıştırmada toplam 10 test vakasından dokuzu başarılı olmuş,
+bir testte çalışma hatası meydana gelmiştir.
+
+Başarısız senaryolarda otomatik ekran görüntüsü alan @After
+kancası sayesinde hata anındaki tarayıcı durumu incelenmiştir.
+Ekran görüntüsünde ERR_TIMED_OUT mesajı görülmüş ve problemin
+web sitesine erişim zaman aşımı ile ilişkili olduğu belirlenmiştir.
+
+Zaman aşımının uzak sunucu veya ağ bağlantısından kaynaklanan
+kesin nedeni belirlenememiştir.
+
+Testin locator ve assertion kodları değiştirilmeden önce yalnızca
+SEL-08 senaryosu yeniden çalıştırılmıştır. İlgili test başarılı
+olduktan sonra tüm senaryolar tekrar çalıştırılmış ve 10 test
+vakasının tamamı başarıyla sonuçlanmıştır.
+
+![Selenium erişim zaman aşımı kanıtı](img/Selenium-erisim-zaman-asimi.png)
+
+### Chrome DevTools Protocol uyarısı
+
+Selenium sürümü ile kullanılan Chrome sürümü arasında CDP
+uyumluluğuna ilişkin uyarı mesajları görülmüştür.
+
+Testlerde doğrudan CDP işlemleri kullanılmadığından bu uyarılar
+tek başına test başarısızlığı olarak değerlendirilmemiştir.
+Son test çalıştırmasında standart WebDriver işlemleri başarıyla
+gerçekleştirilmiştir.
+
+## K2.6 Çalıştırma Sonucu
+
+Testler normal tarayıcı modunda ve headless modda çalıştırılmıştır.
+
+Normal çalıştırma komutu:
+
+    mvn test
+
+Headless çalıştırma komutu:
+
+    mvn "-Dheadless=true" test
+
+### Son Test Çalıştırması
+
+| Ölçüt | Sonuç |
+|---|---:|
+| Feature dosyası sayısı | 3 |
+| Senaryo tanımı sayısı | 8 |
+| Çalıştırılan test vakası | 10 |
+| Başarılı test | 10 |
+| Başarısız test | 0 |
+| Çalıştırma hatası | 0 |
+| Atlanan test | 0 |
+| Başarı oranı | %100 |
+| Cucumber raporunda ölçülen süre | 61 saniye |
+
+![Selenium headless test sonuçları](img/Selenium-headless-test-sonuclari.png)
+
+![Cucumber HTML raporu](img/Selenium-Cucumber-raporu.png)
+
+### GitHub Actions ile otomatik çalıştırma
+
+Selenium projesine selenium-ci.yml isimli GitHub Actions
+workflow dosyası eklenmiştir.
+
+Java 17 ve headless Chrome kullanılarak Maven testlerinin
+otomatik çalıştırılması sağlanmıştır.
+
+| Ölçüt | Sonuç |
+|---|---|
+| Workflow | BIL002 Selenium CI |
+| Görev | selenium-tests |
+| Commit | 77e8cd8 |
+| Dal | main |
+| Sonuç | Success |
+| Pipeline süresi | 1 dakika 26 saniye |
+| Artifact | selenium-test-raporlari |
+
+![Selenium CI pipeline sonucu](img/Selenium-CI-pipeline-sonucu.png)
+
+![Selenium CI test sonuçları](img/Selenium-CI-test-sonuclari.png)
+
+### Genel Değerlendirme
+
+Selenium ve Cucumber ile üç farklı işlev üzerinde uçtan uca
+test otomasyonu gerçekleştirilmiştir.
+
+Üç feature dosyası, sekiz senaryo tanımı, on test vakası ve
+dört Page Object sınıfı hazırlanmıştır. Pozitif ve negatif
+testler uygulanmış, Scenario Outline ile veri güdümlü test
+gerçekleştirilmiştir.
+
+Explicit wait kullanımı, anlamlı assertion kontrolleri,
+başarısız senaryolarda otomatik ekran görüntüsü, headless
+çalıştırma, Cucumber HTML raporu ve GitHub Actions otomasyonu
+ile test altyapısı desteklenmiştir.
+
+Son başarılı çalıştırmada tüm test vakaları geçmiş ve
+GitHub Actions pipeline'ı başarıyla tamamlanmıştır.
 
